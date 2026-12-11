@@ -54,10 +54,10 @@ export class CharacterEquipmentService implements ICharacterEquipmentService {
         if (!response.ok) {
             const text = await response.text();
             this.logger.error(
-                `CharacterEquipmentService::fetchEquipment - Error fetching equipment (${url}): ${text ?? "Unknown error"} ${response.status} ${response.statusText} token: ${token}`
+                `CharacterEquipmentService::fetchEquipment - Error fetching equipment (${url}): ${text ?? "Unknown error"} ${response.status} ${response.statusText}`
             );
             throw new BlizzardApiError(
-                `CharacterEquipmentService::fetchEquipment - Error fetching equipment (${url}): ${text ?? "Unknown error"} ${response.status} ${response.statusText} token: ${token}`
+                `CharacterEquipmentService::fetchEquipment - Error fetching equipment (${url}): ${text ?? "Unknown error"} ${response.status} ${response.statusText}`
             );
         }
 

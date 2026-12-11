@@ -29,7 +29,7 @@ export class BlizzardItemService implements IBlizzardItemService {
 
         if (!response.ok) {
             throw new Error(
-                `BlizzardItemService::fetchItemDetails - Failed to fetch item ${itemId}: ${response.status} ${response.statusText} try with: ${url} and token: ${token}`
+                `BlizzardItemService::fetchItemDetails - Failed to fetch item ${itemId}: ${response.status} ${response.statusText} try with: ${url}`
             );
         }
 

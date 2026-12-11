@@ -60,4 +60,14 @@ describe("CharacterEquipmentService", () => {
         ).rejects.toThrow(InvalidCharacterNameError);
         expect(blizzard.requested).toHaveLength(0);
     });
+
+    it("never puts the Blizzard token in the error it throws", async () => {
+        const service = new CharacterEquipmentService(fakeBlizzard({}).httpClient);
+
+        const error = (await service
+            .fetchEquipment("alveric", "spineshatter", "secret-app-token")
+            .catch((e: unknown) => e)) as Error;
+
+        expect(error.message).not.toContain("secret-app-token");
+    });
 });
