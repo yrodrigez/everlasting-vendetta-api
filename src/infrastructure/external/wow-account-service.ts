@@ -34,7 +34,15 @@ export default class WowAccountService
             })
         );
 
-        for (const response of responses) {
+        // A 404 means the account has no characters in that namespace.
+        const found = responses.filter((response) => response.status !== 404);
+        if (found.length === 0) {
+            throw new BlizzardApiError(
+                "Failed to fetch profile summary: no WoW profile found in any namespace"
+            );
+        }
+
+        for (const response of found) {
             if (!response.ok) {
                 const errorData = await response.text();
                 throw new BlizzardApiError(
@@ -44,7 +52,7 @@ export default class WowAccountService
         }
 
         const data = await Promise.all(
-            responses.map(async (response) => await response.json())
+            found.map(async (response) => await response.json())
         );
 
         const accounts = data.map((accountData) => {
