@@ -42,6 +42,32 @@ describe("WowGuildService.getGuildRoster", () => {
         ]);
     });
 
+    it("names Forever members by the Forever guild's ranks", async () => {
+        const rosterWithRanks = {
+            ...foreverRoster,
+            members: [5, 6, 2].map((rank, i) => ({
+                ...foreverRoster.members[i % foreverRoster.members.length],
+                rank,
+            })),
+        };
+        const blizzard = fakeBlizzard({
+            "/data/wow/guild/everlasting-vendetta/roster": rosterWithRanks,
+        });
+        const service = new WowGuildService(blizzard.httpClient);
+
+        const roster = await service.getGuildRoster(
+            "forever",
+            "everlasting-vendetta",
+            "token"
+        );
+
+        expect(roster.members.map((m) => m.rank)).toEqual([
+            { id: 5, name: "ALTER", isAlt: true },
+            { id: 6, name: "INITIATE", isAlt: false },
+            { id: 2, name: "OFFICER", isAlt: false },
+        ]);
+    });
+
     it("keeps reading classic rosters by realm", async () => {
         const blizzard = fakeBlizzard({
             "/data/wow/guild/spineshatter/everlasting-vendetta/roster": {
