@@ -1,8 +1,11 @@
 import { Hono } from "hono";
-import { calculateResetRaidReadinessScoreRoute } from "./calculate-rrs";
+import type { Container } from "@infrastructure/di/container";
+import { buildCalculateResetRaidReadinessScoreRoute } from "./calculate-rrs";
 
-const resetRoutes = new Hono();
+export function buildResetRoutes(container: Container): Hono {
+    const resetRoutes = new Hono();
 
-resetRoutes.route("/", calculateResetRaidReadinessScoreRoute);
+    resetRoutes.route("/", buildCalculateResetRaidReadinessScoreRoute(container));
 
-export default resetRoutes;
+    return resetRoutes;
+}

@@ -1,4 +1,4 @@
-import { DomainError } from "./domain-error.ts";
+import { DomainError } from "./domain-error";
 
 export class DatabaseConfigurationError extends DomainError {
     readonly code = "DB_CONFIG_ERROR";

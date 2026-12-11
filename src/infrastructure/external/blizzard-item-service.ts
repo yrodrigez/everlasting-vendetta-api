@@ -1,14 +1,14 @@
-import {
-    BlizzardItemDetails,
-    IBlizzardItemService,
-} from "src/domain/services/i-blizzard-item-service";
+import { BlizzardItemDetails, IBlizzardItemService } from "@domain/services/i-blizzard-item-service";
+import { BattleNetHttpClient } from "./battle-net-http-client";
+
 
 export class BlizzardItemService implements IBlizzardItemService {
     private readonly apiBaseUrl: string;
 
     constructor(
         private readonly locale: string,
-        private readonly region: string
+        private readonly region: string,
+        private readonly httpClient: BattleNetHttpClient,
     ) {
         this.apiBaseUrl = `https://${this.region}.api.blizzard.com`;
     }
@@ -21,7 +21,7 @@ export class BlizzardItemService implements IBlizzardItemService {
     ): Promise<BlizzardItemDetails> {
         const url = fetchUrl ?? this.createItemUrl(itemId, namespace);
 
-        const response = await fetch(url, {
+        const response = await this.httpClient.fetch(url, {
             headers: {
                 Authorization: `Bearer ${token}`,
             },

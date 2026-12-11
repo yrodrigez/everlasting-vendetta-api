@@ -1,4 +1,4 @@
-import { DomainError } from "./domain-error.ts";
+import { DomainError } from "./domain-error";
 
 export class TokenNotFoundError extends DomainError {
     readonly code = "TOKEN_NOT_FOUND";

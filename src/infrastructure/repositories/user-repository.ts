@@ -1,8 +1,8 @@
-import { IUserRepository } from "../../domain/repositories/i-user-repository.ts";
-import { User } from "../../domain/entities/auth/user.ts";
-import { Member } from "../../domain/entities/member.ts";
-import { DatabaseClient } from "../database/database-client-factory.ts";
-import { UserRepositoryError } from "../../domain/errors/user-repository-error.ts";
+import { IUserRepository } from "../../domain/repositories/i-user-repository";
+import { User } from "../../domain/entities/auth/user";
+import { Member } from "../../domain/entities/member";
+import { DatabaseClient } from "../database/database-client-factory";
+import { UserRepositoryError } from "../../domain/errors/user-repository-error";
 
 const USER_TABLE = "users";
 const MEMBER_TABLE = "ev_member";

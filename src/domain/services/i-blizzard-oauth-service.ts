@@ -1,4 +1,4 @@
-import BlizzardToken from "@entities/blizzard-token.ts";
+import BlizzardToken from "@entities/blizzard-token";
 
 export interface IBlizzardOAuthService {
     fetchToken(): Promise<BlizzardToken>;

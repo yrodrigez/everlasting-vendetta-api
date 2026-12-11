@@ -1,4 +1,4 @@
-import BlizzardToken from "../entities/blizzard-token.ts";
+import BlizzardToken from "../entities/blizzard-token";
 
 export default interface ITokenRepository {
     getCurrentToken(): Promise<BlizzardToken>;

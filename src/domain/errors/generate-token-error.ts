@@ -1,4 +1,4 @@
-import { DomainError } from "./domain-error.ts";
+import { DomainError } from "./domain-error";
 
 export class GenerateTokenError extends DomainError {
     public readonly statusCode = 500;

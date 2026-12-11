@@ -1,6 +1,6 @@
 import type { IWoWHeadService } from "src/domain/services/i-wow-head-service";
 import type { IRaidLootRepository } from "@repositories/i-raid-loot-repository";
-import { createLogger } from "src/infrastructure/logging/index.ts";
+import { createLogger } from "src/infrastructure/logging/index";
 
 export interface AddItemToRaidInput {
     itemId: number;

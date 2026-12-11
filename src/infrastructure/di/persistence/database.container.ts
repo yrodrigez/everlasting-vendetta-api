@@ -5,7 +5,7 @@ import {
 import { SQLDatabaseClientFactory } from "@database/sql/sql-database-client-factory";
 import { RedisStoreFactory } from "@infrastructure/redis/redis-store-factory";
 import { createToken, type Container } from "../container";
-import { type StorePort } from "src/application/ports/store/store.port";
+import { StorePort } from "../../../application/ports/store/store.port";
 
 export const DATABASE_TOKENS = {
     SupabaseClient: createToken<DatabaseClient>("SupabaseClient"),

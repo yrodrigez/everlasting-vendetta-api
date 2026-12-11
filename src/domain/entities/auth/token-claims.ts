@@ -1,5 +1,5 @@
 import { JWTPayload } from "jose";
-import { WoWCharacter } from "../wow/wow-character.ts";
+import { WoWCharacter } from "../wow/wow-character";
 
 export type WowWAccountClaims = WoWCharacter & {
     userId: string;

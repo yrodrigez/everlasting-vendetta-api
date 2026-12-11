@@ -15,14 +15,14 @@ function verifyAuthenticationMiddleware(
     token: string,
     jwtService: ITokenService,
     logger: Logger
-): AccessTokenPayload | null {
+): Promise<AccessTokenPayload | null> {
     try {
         return jwtService.verifyAccessToken(token);
     } catch (error) {
         logger.error("Failed to verify access token", undefined, {
             error: error instanceof Error ? error.message : String(error),
         });
-        return null;
+        return Promise.resolve(null);
     }
 }
 
@@ -30,14 +30,14 @@ function verifyAnonTokenMiddleware(
     token: string,
     jwtService: ITokenService,
     logger: Logger
-): AccessTokenPayload | null {
+): Promise<AccessTokenPayload | null> {
     try {
         return jwtService.verifyAnonToken(token);
     } catch (error) {
         logger.error("Failed to verify anon token", undefined, {
             error: error instanceof Error ? error.message : String(error),
         });
-        return null;
+        return Promise.resolve(null);
     }
 }
 
@@ -100,7 +100,7 @@ export function createAuthMiddleware(
 
         const token = authHeader.substring(7); // Remove 'Bearer ' prefix
         try {
-            const decoded = tokenService.decodeToken(token);
+            const decoded = tokenService.getClaims(token) as AccessTokenPayload;
             if (!decoded) {
                 logger.error("Failed to decode token", undefined, { token });
                 return ResponseMapper.error(
@@ -117,12 +117,12 @@ export function createAuthMiddleware(
             const type = decoded.type;
             const payload =
                 type === "access"
-                    ? verifyAuthenticationMiddleware(
-                          token,
-                          tokenService,
-                          logger
-                      )
-                    : verifyAnonTokenMiddleware(token, tokenService, logger);
+                    ? (await verifyAuthenticationMiddleware(
+                        token,
+                        tokenService,
+                        logger
+                    ))
+                    : (await verifyAnonTokenMiddleware(token, tokenService, logger));
             if (!payload) {
                 logger.error("Token verification failed", undefined, { token });
                 return ResponseMapper.error(

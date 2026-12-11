@@ -1,6 +1,6 @@
-import { IAdminRepository } from "@repositories/i-admin-repository.ts";
-import { DatabaseClient } from "@database/database-client-factory.ts";
-import { createLogger } from "../logging/index.ts";
+import { IAdminRepository } from "@repositories/i-admin-repository";
+import { DatabaseClient } from "@database/database-client-factory";
+import { createLogger } from "../logging/index";
 
 export class AdminRepository implements IAdminRepository {
     private logger = createLogger("AdminRepository");

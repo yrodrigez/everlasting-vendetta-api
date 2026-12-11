@@ -1,4 +1,4 @@
-import { DomainError } from "./domain-error.ts";
+import { DomainError } from "./domain-error";
 
 export class BlizzardApiError extends DomainError {
     readonly code = "BLIZZARD_API_ERROR";

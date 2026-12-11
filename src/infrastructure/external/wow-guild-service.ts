@@ -1,8 +1,10 @@
 import type { WowGuildOutput } from "@dto/wow-guild/wow-guild-output";
-import { BlizzardApiError } from "src/domain/errors/blizzard-api-error.ts";
-import type { IWowGuildService } from "src/domain/services/i-wow-guild-service";
+
 import BlizzardApi from "./blizzard-api";
 import { findNamespace } from "@infrastructure/environment";
+import { IWowGuildService } from "@domain/services/i-wow-guild-service";
+import { BlizzardApiError } from "@errors/blizzard-api-error";
+import { BattleNetHttpClient } from "./battle-net-http-client";
 
 type BlizzardGuildRosterResponse = {
     guild?: {
@@ -35,6 +37,11 @@ type BlizzardGuildRosterResponse = {
 };
 
 export class WowGuildService extends BlizzardApi implements IWowGuildService {
+    constructor(
+        private readonly httpClient: BattleNetHttpClient,
+    ) {
+        super();
+    }
     private rankNumberToNameMap(rank: number): {
         id: number;
         name: string;
@@ -75,7 +82,7 @@ export class WowGuildService extends BlizzardApi implements IWowGuildService {
             { namespace }
         );
 
-        const response = await fetch(url, {
+        const response = await this.httpClient.fetch(url, {
             headers: {
                 Authorization: `Bearer ${token}`,
             },

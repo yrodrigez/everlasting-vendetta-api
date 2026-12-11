@@ -80,7 +80,8 @@ export const getEnvironment = () => {
         discordClientId: process.env.DISCORD_CLIENT_ID!,
         discordClientSecret: process.env.DISCORD_CLIENT_SECRET!,
         discordGuildId: process.env.DISCORD_GUILD_ID!,
-        jwtSecret: process.env.JWT_EV_PRIVATE_KEY!,
+        jwtPrivateKey: process.env.JWT_EV_PRIVATE_KEY!,
+        jwtPublicKey: process.env.JWT_EV_PUBLIC_KEY!,
         jwtRefreshSecret: process.env.JWT_EV_REFRESH_PRIVATE_KEY!,
         jwtAnonKey: process.env.JWT_EV_ANON_KEY!,
         jwtExpiration: 60 * 15, // 15 minutes in seconds

@@ -1,5 +1,6 @@
 import { WowHeadItemOutput } from "@dto/wow-items/wow-head-item-output";
-import { IWoWHeadService } from "src/domain/services/i-wow-head-service";
+
+import { IWoWHeadService } from "@domain/services/i-wow-head-service";
 import { WoWHeadParser } from "./wow-head-parser";
 
 export class WoWHeadService implements IWoWHeadService {

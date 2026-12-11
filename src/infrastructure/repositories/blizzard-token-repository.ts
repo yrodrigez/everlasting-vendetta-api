@@ -1,12 +1,12 @@
-import ITokenRepository from "../../domain/repositories/i-token-repository.ts";
-import { type DatabaseClient } from "../database/database-client-factory.ts";
-import { type BlizzardOauthService } from "@external/blizzard-oauth-service.ts";
-import BlizzardToken from "../../domain/entities/blizzard-token.ts";
+import ITokenRepository from "../../domain/repositories/i-token-repository";
+import { type DatabaseClient } from "../database/database-client-factory";
+import { type BlizzardOauthService } from "@external/blizzard-oauth-service";
+import BlizzardToken from "../../domain/entities/blizzard-token";
 import {
     TokenNotFoundError,
     TokenSaveError,
-} from "../../domain/errors/blizzard-token-errors.ts";
-import { createLogger } from "../logging/index.ts";
+} from "../../domain/errors/blizzard-token-errors";
+import { createLogger } from "../logging/index";
 
 const TOKEN_DATABASE_TABLE = "blizzard_token";
 export class BlizzardTokenRepository implements ITokenRepository {

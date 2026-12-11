@@ -1,6 +1,6 @@
-import { IWowAccountRepository } from "@repositories/i-wow-account-repository.ts";
-import { DatabaseClient } from "@database/database-client-factory.ts";
-import { WowAccountRepositoryError } from "@errors/wow-account-repository-error.ts";
+import { IWowAccountRepository } from "@repositories/i-wow-account-repository";
+import { DatabaseClient } from "@database/database-client-factory";
+import { WowAccountRepositoryError } from "@errors/wow-account-repository-error";
 
 export class WowAccountRepository implements IWowAccountRepository {
     constructor(private readonly db: DatabaseClient) {}

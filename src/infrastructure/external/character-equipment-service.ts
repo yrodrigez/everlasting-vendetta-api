@@ -1,16 +1,19 @@
 import type {
     CharacterEquipment,
     ICharacterEquipmentService,
-} from "@repositories/gearscore/i-character-equipment-service.ts";
-import { BlizzardApiError } from "../../domain/errors/blizzard-api-error.ts";
-import { findNamespace } from "@infrastructure/environment.ts";
-import { createLogger } from "@infrastructure/logging/index.ts";
+} from "@repositories/gearscore/i-character-equipment-service";
+import { BlizzardApiError } from "../../domain/errors/blizzard-api-error";
+import { findNamespace } from "@infrastructure/environment";
+import { createLogger } from "@infrastructure/logging/index";
+import { BattleNetHttpClient } from "./battle-net-http-client";
 
 const LOCALE = "en_US";
 
 export class CharacterEquipmentService implements ICharacterEquipmentService {
     private readonly baseUrl = "https://eu.api.blizzard.com";
     private readonly logger = createLogger("CharacterEquipmentService");
+
+    constructor(private readonly httpClient: BattleNetHttpClient) { }
 
     async fetchEquipment(
         characterName: string,
@@ -42,7 +45,7 @@ export class CharacterEquipmentService implements ICharacterEquipmentService {
             namespace,
         });
 
-        const response = await fetch(`${url}?${query}`, {
+        const response = await this.httpClient.fetch(`${url}?${query}`, {
             headers: {
                 Authorization: `Bearer ${token}`,
             },

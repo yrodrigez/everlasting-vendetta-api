@@ -1,4 +1,4 @@
-import type { GearScoreColor } from "@entities/gearscore/gear-score.ts";
+import type { GearScoreColor } from "@entities/gearscore/gear-score";
 
 export interface CachedGearScore {
     readonly score: number;

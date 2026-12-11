@@ -1,4 +1,4 @@
-import { WoWCharacter } from "../entities/wow/wow-character.ts";
+import { WoWCharacter } from "../entities/wow/wow-character";
 
 export interface IWowCharacterService {
     getCharacterAvatar(

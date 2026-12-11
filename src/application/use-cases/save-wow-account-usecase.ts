@@ -1,5 +1,5 @@
-import { IWowAccountRepository } from "@repositories/i-wow-account-repository.ts";
-import { IBlizzardOAuthService } from "../../domain/services/i-blizzard-oauth-service.ts";
+import { IWowAccountRepository } from "@repositories/i-wow-account-repository";
+import { IBlizzardOAuthService } from "../../domain/services/i-blizzard-oauth-service";
 
 export class SaveWowAccountUseCase {
     constructor(

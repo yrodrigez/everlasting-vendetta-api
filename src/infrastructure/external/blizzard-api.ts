@@ -1,4 +1,3 @@
-import { BlizzardApiError } from "../../domain/errors/blizzard-api-error.ts";
 
 export default abstract class BlizzardApi {
     protected readonly locale = "en_us";

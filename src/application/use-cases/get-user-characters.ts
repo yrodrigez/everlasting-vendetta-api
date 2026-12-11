@@ -3,7 +3,7 @@ import { WoWCharacter } from "@entities/wow/wow-character";
 import { UserRepositoryError } from "@errors/user-repository-error";
 import { IUserRepository } from "@repositories/i-user-repository";
 import { IWowCharacterService } from "@repositories/i-wow-character-service";
-import { createLogger } from "../../infrastructure/logging/index.ts";
+import { createLogger } from "../../infrastructure/logging/index";
 
 export class GetUserCharacters {
     private logger = createLogger("GetUserCharacters");

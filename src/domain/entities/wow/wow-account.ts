@@ -1,4 +1,4 @@
-import { WoWCharacter } from "./wow-character.ts";
+import { WoWCharacter } from "./wow-character";
 
 export class WoWAccount {
     constructor(

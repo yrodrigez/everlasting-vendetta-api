@@ -1,4 +1,4 @@
-import { Member } from "../entities/member.ts";
+import { Member } from "../entities/member";
 
 export interface IMemberRepository {
     findById(id: number): Promise<Member | null>;

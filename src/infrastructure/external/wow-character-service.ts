@@ -1,13 +1,16 @@
-import BlizzardApi from "./blizzard-api.ts";
-import { WoWCharacter } from "../../domain/entities/wow/wow-character.ts";
-import { BlizzardApiError } from "../../domain/errors/blizzard-api-error.ts";
-import { IWowCharacterService } from "../../domain/repositories/i-wow-character-service.ts";
-import { findNamespace } from "@infrastructure/environment.ts";
+import BlizzardApi from "./blizzard-api";
+import { WoWCharacter } from "../../domain/entities/wow/wow-character";
+import { BlizzardApiError } from "../../domain/errors/blizzard-api-error";
+import { IWowCharacterService } from "../../domain/repositories/i-wow-character-service";
+import { findNamespace } from "@infrastructure/environment";
+import { BattleNetHttpClient } from "./battle-net-http-client";
 
-export class WowCharacterService
-    extends BlizzardApi
-    implements IWowCharacterService
-{
+export class WowCharacterService extends BlizzardApi implements IWowCharacterService {
+    constructor(
+        private readonly httpClient: BattleNetHttpClient,
+    ) {
+        super();
+    }
     async getCharacter(
         realmSlug: string,
         characterName: string,
@@ -23,7 +26,7 @@ export class WowCharacterService
         if (!namespace) {
             throw new Error(`Namespace not found for realm: ${realmSlug}`);
         }
-        const response = await fetch(
+        const response = await this.httpClient.fetch(
             this.createUrl(
                 `/profile/wow/character/${realmSlug}/${characterName.toLowerCase()}`,
                 { namespace }
@@ -62,7 +65,7 @@ export class WowCharacterService
         if (!namespace) {
             throw new Error(`Namespace not found for realm: ${realmSlug}`);
         }
-        const response = await fetch(
+        const response = await this.httpClient.fetch(
             this.createUrl(
                 `/profile/wow/character/${realmSlug}/${characterName.toLowerCase()}/character-media`,
                 { namespace }

@@ -7,7 +7,7 @@ export class GetUserOauthToken {
         private readonly tokenService: ITokenService
     ) {}
     async execute(accessToken: string): Promise<string | null> {
-        const tokenData = this.tokenService.verifyAccessToken(accessToken);
+        const tokenData = await this.tokenService.verifyAccessToken(accessToken);
         if (!tokenData || !tokenData.jti) {
             return null;
         }

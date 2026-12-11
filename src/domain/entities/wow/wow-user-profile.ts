@@ -1,4 +1,4 @@
-import { WoWAccount } from "./wow-account.ts";
+import { WoWAccount } from "./wow-account";
 
 export class WowUserProfile {
     constructor(

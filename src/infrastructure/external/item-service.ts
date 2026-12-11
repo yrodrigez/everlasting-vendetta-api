@@ -4,7 +4,8 @@ import type {
 } from "@repositories/gearscore/i-item-service";
 import type { DatabaseClient } from "../database/database-client-factory";
 import { createLogger } from "@infrastructure/logging";
-import type { StorePort } from "src/application/ports/store/store.port";
+import { StorePort } from "../../application/ports/store/store.port";
+
 
 export class ItemService implements IItemService {
     constructor(

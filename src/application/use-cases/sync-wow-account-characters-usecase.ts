@@ -1,7 +1,7 @@
-import { WoWCharacter } from "../../domain/entities/wow/wow-character.ts";
-import { IMemberRepository } from "../../domain/repositories/i-member-repository.ts";
-import { createLogger } from "../../infrastructure/logging/index.ts";
-import { Member } from "../../domain/entities/member.ts";
+import { WoWCharacter } from "../../domain/entities/wow/wow-character";
+import { IMemberRepository } from "../../domain/repositories/i-member-repository";
+import { createLogger } from "../../infrastructure/logging/index";
+import { Member } from "../../domain/entities/member";
 
 export class SyncWowAccountCharactersUsecase {
     constructor(

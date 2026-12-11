@@ -8,7 +8,7 @@ export interface AccessTokenPayload {
     role: "authenticated" | "anon";
     aud: "authenticated";
     type: "access";
-    aal: "aal1";
+    aal: "aal1"; 
     isTemporal: boolean;
     isAdmin: boolean;
     email?: string;
@@ -20,4 +20,5 @@ export interface AccessTokenPayload {
     isBanned: boolean;
     isGuildMember: boolean;
     iss: string;
+    nbf: number;
 }

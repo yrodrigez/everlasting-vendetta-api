@@ -1,13 +1,16 @@
-import { WowUserProfile } from "../../domain/entities/wow/wow-user-profile.ts";
-import { BlizzardApiError } from "../../domain/errors/blizzard-api-error.ts";
-import { type IWowAccountService } from "../../domain/repositories/i-wow-account-service.ts";
-import BlizzardApi from "./blizzard-api.ts";
+import { WowUserProfile } from "../../domain/entities/wow/wow-user-profile";
+import { BlizzardApiError } from "../../domain/errors/blizzard-api-error";
+import { type IWowAccountService } from "../../domain/repositories/i-wow-account-service";
+import { BattleNetHttpClient } from "./battle-net-http-client";
+import BlizzardApi from "./blizzard-api";
 
 export default class WowAccountService
     extends BlizzardApi
-    implements IWowAccountService
-{
-    constructor(private readonly namespaces: string[]) {
+    implements IWowAccountService {
+    constructor(
+        private readonly namespaces: string[],
+        private readonly httpClient: BattleNetHttpClient,
+    ) {
         super();
     }
 
@@ -18,7 +21,7 @@ export default class WowAccountService
 
         const responses = await Promise.all(
             this.namespaces.map(async (ns) => {
-                return fetch(
+                return this.httpClient.fetch(
                     this.createUrl("profile/user/wow", {
                         namespace: ns,
                     }),

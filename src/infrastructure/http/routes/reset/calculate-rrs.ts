@@ -1,6 +1,8 @@
 import { createRoute } from "@http/hono-adapter";
-import { authMiddleware } from "@http/middleware/auth.middleware";
-import { CalculateResetRaidReadinessScoreUseCaseFactory } from "@infrastructure/factories/raid/calculate-reset-raid-readiness-score-usecase-factory";
+import { createAuthMiddleware } from "@http/middleware/auth.middleware";
+import { AUTH_TOKENS } from "@infrastructure/di/auth/auth.container";
+import type { Container } from "@infrastructure/di/container";
+import { RAID_TOKENS } from "@infrastructure/di/raid/raid.container";
 import { Hono } from "hono";
 import { z } from "zod/v3";
 
@@ -10,22 +12,27 @@ const resetRrsParamsSchema = z.object({
 
 type ResetRrsParams = z.infer<typeof resetRrsParamsSchema>;
 
-const calculateResetRaidReadinessScoreRoute = new Hono();
+export function buildCalculateResetRaidReadinessScoreRoute(
+    container: Container
+): Hono {
+    const calculateResetRaidReadinessScoreRoute = new Hono();
 
-calculateResetRaidReadinessScoreRoute.post(
-    "/:id/rrs",
-    authMiddleware,
-    createRoute<unknown, unknown, unknown, ResetRrsParams>(
-        {
-            functionName: "calculate-reset-raid-readiness-score",
-            paramsSchema: resetRrsParamsSchema,
-        },
-        async ({ params }) => {
-            const useCase =
-                CalculateResetRaidReadinessScoreUseCaseFactory.make();
-            return useCase.execute({ resetId: params.id });
-        }
-    )
-);
+    calculateResetRaidReadinessScoreRoute.post(
+        "/:id/rrs",
+        createAuthMiddleware(container.resolve(AUTH_TOKENS.JwtTokenGenerator)),
+        createRoute<unknown, unknown, unknown, ResetRrsParams>(
+            {
+                functionName: "calculate-reset-raid-readiness-score",
+                paramsSchema: resetRrsParamsSchema,
+            },
+            async ({ params }) => {
+                const useCase = container.resolve(
+                    RAID_TOKENS.CalculateResetRaidReadinessScoreUseCase
+                );
+                return useCase.execute({ resetId: params.id });
+            }
+        )
+    );
 
-export { calculateResetRaidReadinessScoreRoute };
+    return calculateResetRaidReadinessScoreRoute;
+}

@@ -1,9 +1,9 @@
-import { Member, type MemberCharacter } from "@entities/member.ts";
-import { WoWCharacter } from "@entities/wow/wow-character.ts";
+import { Member, type MemberCharacter } from "@entities/member";
+import { WoWCharacter } from "@entities/wow/wow-character";
 import type { IMemberRepository } from "@repositories/i-member-repository";
 import type ITokenRepository from "@repositories/i-token-repository";
 import type { IWowCharacterService } from "@repositories/i-wow-character-service";
-import { createLogger } from "src/infrastructure/logging/index.ts";
+import { createLogger } from "src/infrastructure/logging/index";
 
 export interface GetWowCharacterInput {
     realmSlug: string;
