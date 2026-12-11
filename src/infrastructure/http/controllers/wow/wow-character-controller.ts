@@ -1,4 +1,5 @@
 import { type RouteContext } from "@http/hono-adapter";
+import { characterNameFromSlug } from "@domain/entities/wow/character-name";
 import {
     type WowCharacterParams,
     type WowCharacterQuery,
@@ -21,7 +22,7 @@ export class WowCharacterController {
 
         return this.getWowCharacterUseCase.execute({
             realmSlug: params.realm,
-            characterName: params.name,
+            characterName: characterNameFromSlug(params.realm, params.name),
             forceRefresh,
         });
     }
