@@ -5,6 +5,7 @@ import type {
 import type { DatabaseClient } from "../database/database-client-factory";
 import { createLogger } from "@infrastructure/logging";
 import { StorePort } from "../../application/ports/store/store.port";
+import { nextWowheadDataEnv, WOWHEAD_DATA_ENVS } from "./wowhead-data-envs";
 
 
 export class ItemService implements IItemService {
@@ -186,14 +187,14 @@ export class ItemService implements IItemService {
 
     private async fetchWoWHeadItem(
         itemId: number,
-        env: number = 4
+        env: number = WOWHEAD_DATA_ENVS[0]
     ): Promise<ItemDetails> {
         const url = `https://nether.wowhead.com/tooltip/item/${itemId}?dataEnv=${env}&locale=0`;
         const response = await fetch(url);
 
-        if (!response.ok && env === 4) {
-            // retry with 5 for TBC items
-            return this.fetchWoWHeadItem(itemId, 5);
+        const nextEnv = nextWowheadDataEnv(env);
+        if (!response.ok && nextEnv !== undefined) {
+            return this.fetchWoWHeadItem(itemId, nextEnv);
         }
 
         if (!response.ok) {
