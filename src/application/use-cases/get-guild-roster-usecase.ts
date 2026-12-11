@@ -8,6 +8,13 @@ import pLimit from "p-limit";
 import { IWowGuildService } from "src/domain/services/i-wow-guild-service";
 import { createLogger } from "src/infrastructure/logging/logger";
 
+type GuildRank = { id: number; name: string; isAlt: boolean };
+
+/** A roster character plus the rank the guild gave it on its realm. */
+export type GuildRosterMember = ReturnType<WoWCharacter["toJSON"]> & {
+    guildRank?: GuildRank;
+};
+
 export class GetGuildRosterUseCase {
     private readonly logger = createLogger("GetGuildRosterUseCase");
     private readonly limit = pLimit(5);
@@ -21,7 +28,7 @@ export class GetGuildRosterUseCase {
         private readonly guildNames: string[]
     ) {}
 
-    async execute(): Promise<WoWCharacter[]> {
+    async execute(): Promise<GuildRosterMember[]> {
         const token = await this.tokenRepository.getCurrentToken();
         const accessToken = token.access_token;
         const guildMembers = (
@@ -38,6 +45,7 @@ export class GetGuildRosterUseCase {
                             return roster.members.map((m) => ({
                                 realmSlug: m.realm.slug,
                                 name: m.name,
+                                rank: m.rank,
                             }));
                         } catch (error) {
                             this.logger.error(
@@ -95,6 +103,9 @@ export class GetGuildRosterUseCase {
 
         const result: WoWCharacter[] = [];
         const toFetch: Array<{ realmSlug: string; name: string }> = [];
+        const rankByKey = new Map<string, GuildRank | undefined>(
+            guildMembers.map((gm) => [this.key(gm.realmSlug, gm.name), gm.rank])
+        );
 
         for (const gm of guildMembers) {
             const key = this.key(gm.realmSlug, gm.name);
@@ -124,7 +135,12 @@ export class GetGuildRosterUseCase {
 
         await this.updateFetchedMembers(fetched);
 
-        return [...result, ...fetched];
+        return [...result, ...fetched].map((character) => ({
+            ...character.toJSON(),
+            guildRank: rankByKey.get(
+                this.key(character.realm?.slug ?? "", character.name)
+            ),
+        }));
     }
 
     private key(realmSlug: string, name: string) {
