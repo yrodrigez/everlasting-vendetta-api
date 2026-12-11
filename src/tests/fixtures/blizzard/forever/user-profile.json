@@ -1,0 +1,86 @@
+{
+    "id": 123456789,
+    "wow_accounts": [
+        {
+            "id": 987654321,
+            "characters": [
+                {
+                    "character": {
+                        "href": "https://eu.api.blizzard.com/profile/wow/character/bruna-sal?namespace=profile-forever-eu"
+                    },
+                    "name": "Bruna",
+                    "id": 2222222,
+                    "playable_class": {
+                        "key": {
+                            "href": "https://eu.api.blizzard.com/data/wow/playable-class/1?namespace=static-1.60.1_70399-forever-eu"
+                        },
+                        "name": "Warrior",
+                        "id": 1
+                    },
+                    "playable_race": {
+                        "key": {
+                            "href": "https://eu.api.blizzard.com/data/wow/playable-race/4?namespace=static-1.60.1_70399-forever-eu"
+                        },
+                        "name": "Night Elf",
+                        "id": 4
+                    },
+                    "gender": {
+                        "type": "MALE",
+                        "name": "Male"
+                    },
+                    "faction": {
+                        "type": "ALLIANCE",
+                        "name": "Alliance"
+                    },
+                    "level": 49,
+                    "surname": "Sal",
+                    "ruleset": {
+                        "key": {
+                            "href": "https://eu.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-eu"
+                        },
+                        "name": "PvP",
+                        "id": 1
+                    }
+                },
+                {
+                    "character": {
+                        "href": "https://eu.api.blizzard.com/profile/wow/character/ciro-vela?namespace=profile-forever-eu"
+                    },
+                    "name": "Ciro",
+                    "id": 74000001,
+                    "playable_class": {
+                        "key": {
+                            "href": "https://eu.api.blizzard.com/data/wow/playable-class/1?namespace=static-1.60.1_70399-forever-eu"
+                        },
+                        "name": "Warrior",
+                        "id": 1
+                    },
+                    "playable_race": {
+                        "key": {
+                            "href": "https://eu.api.blizzard.com/data/wow/playable-race/1?namespace=static-1.60.1_70399-forever-eu"
+                        },
+                        "name": "Human",
+                        "id": 1
+                    },
+                    "gender": {
+                        "type": "FEMALE",
+                        "name": "Female"
+                    },
+                    "faction": {
+                        "type": "ALLIANCE",
+                        "name": "Alliance"
+                    },
+                    "level": 4,
+                    "surname": "Vela",
+                    "ruleset": {
+                        "key": {
+                            "href": "https://eu.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-eu"
+                        },
+                        "name": "PvP",
+                        "id": 1
+                    }
+                }
+            ]
+        }
+    ]
+}

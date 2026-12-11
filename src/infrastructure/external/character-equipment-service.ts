@@ -3,7 +3,7 @@ import type {
     ICharacterEquipmentService,
 } from "@repositories/gearscore/i-character-equipment-service";
 import { BlizzardApiError } from "../../domain/errors/blizzard-api-error";
-import { findNamespace } from "@infrastructure/environment";
+import { buildCharacterPath, findNamespace } from "@infrastructure/environment";
 import { createLogger } from "@infrastructure/logging/index";
 import { BattleNetHttpClient } from "./battle-net-http-client";
 
@@ -32,7 +32,7 @@ export class CharacterEquipmentService implements ICharacterEquipmentService {
             );
         }
 
-        const url = `${this.baseUrl}/profile/wow/character/${realm}/${encodeURIComponent(characterName)}/equipment`;
+        const url = `${this.baseUrl}${buildCharacterPath(realm, characterName)}/equipment`;
         const namespace = findNamespace(realm, "profile");
         if (!namespace) {
             this.logger.error(

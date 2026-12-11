@@ -1,7 +1,9 @@
 import type { WowGuildOutput } from "@dto/wow-guild/wow-guild-output";
 
 import BlizzardApi from "./blizzard-api";
-import { findNamespace } from "@infrastructure/environment";
+import { buildGuildPath, findNamespace } from "@infrastructure/environment";
+import { isForeverRealm, FOREVER_REALM } from "@domain/entities/wow/forever-realm";
+import { withForeverIdentity } from "./forever-character";
 import { IWowGuildService } from "@domain/services/i-wow-guild-service";
 import { BlizzardApiError } from "@errors/blizzard-api-error";
 import { BattleNetHttpClient } from "./battle-net-http-client";
@@ -78,7 +80,7 @@ export class WowGuildService extends BlizzardApi implements IWowGuildService {
         }
 
         const url = this.createUrl(
-            `/data/wow/guild/${encodeURIComponent(normalizedRealm)}/${encodeURIComponent(normalizedGuild)}/roster`,
+            `${buildGuildPath(encodeURIComponent(normalizedRealm), encodeURIComponent(normalizedGuild))}/roster`,
             { namespace }
         );
 
@@ -95,9 +97,21 @@ export class WowGuildService extends BlizzardApi implements IWowGuildService {
             );
         }
 
-        const data = (await response.json()) as BlizzardGuildRosterResponse;
+        const raw = (await response.json()) as BlizzardGuildRosterResponse;
+        const isForever = isForeverRealm(normalizedRealm);
+        const data: BlizzardGuildRosterResponse = isForever
+            ? {
+                  ...raw,
+                  members: (raw.members ?? []).map((entry) => ({
+                      ...entry,
+                      character: entry.character
+                          ? withForeverIdentity(entry.character)
+                          : entry.character,
+                  })),
+              }
+            : raw;
 
-        const guildRealm = data.guild?.realm;
+        const guildRealm = isForever ? FOREVER_REALM : data.guild?.realm;
         const baseRealm = {
             id: guildRealm?.id ?? 0,
             name: guildRealm?.name ?? normalizedRealm,

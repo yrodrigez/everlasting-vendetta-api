@@ -1,0 +1,20 @@
+{
+    "assets": [
+        {
+            "key": "main-raw",
+            "value": "https://render.worldofwarcraft.com/forever-eu/character/0000/00/main-raw.jpg"
+        },
+        {
+            "key": "main-sd-raw",
+            "value": "https://render.worldofwarcraft.com/forever-eu/character/0000/00/main-sd-raw.jpg"
+        },
+        {
+            "key": "avatar",
+            "value": "https://render.worldofwarcraft.com/forever-eu/character/0000/00/avatar.jpg"
+        },
+        {
+            "key": "avatar-sd",
+            "value": "https://render.worldofwarcraft.com/forever-eu/character/0000/00/avatar-sd.jpg"
+        }
+    ]
+}

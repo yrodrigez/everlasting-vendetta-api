@@ -1,4 +1,6 @@
 import "dotenv/config";
+import { toCharacterSlug, isValidCharacterName } from "@domain/entities/wow/character-name";
+import { InvalidCharacterNameError } from "@domain/errors/invalid-character-name-error";
 const region = process.env.BLIZZARD_REGION || "eu";
 const locale = process.env.BLIZZARD_LOCALE || "en_US";
 
@@ -11,6 +13,11 @@ const classicAnniversaryNamespaces = [
     { type: "profile", namespace: `profile-classicann-${region}` },
     { type: "static", namespace: `static-classicann-${region}` },
     { type: "dynamic", namespace: `dynamic-classicann-${region}` },
+];
+const foreverNamespaces = [
+    { type: "profile", namespace: `profile-forever-${region}` },
+    { type: "static", namespace: `static-forever-${region}` },
+    { type: "dynamic", namespace: `dynamic-forever-${region}` },
 ];
 
 /* const classicProgressionNamespaces = [
@@ -25,7 +32,14 @@ const retailNamespaces = [
     { type: 'dynamic', namespace: `dynamic-${region}` },
 ]
 */
-const currentRealms = [
+type RealmConfig = {
+    slug: string;
+    namespaces: { type: string; namespace: string }[];
+    /** Blizzard identifies characters and guilds without a realm segment. */
+    omitRealmInPath?: boolean;
+};
+
+const currentRealms: RealmConfig[] = [
     {
         slug: "living-flame",
         namespaces: classicEraNamespaces,
@@ -34,13 +48,45 @@ const currentRealms = [
         slug: "spineshatter",
         namespaces: classicAnniversaryNamespaces,
     },
+    {
+        slug: "forever",
+        namespaces: foreverNamespaces,
+        omitRealmInPath: true,
+    },
 ];
+
+function findRealmConfig(realmSlug: string): RealmConfig | undefined {
+    return currentRealms.find((r) => r.slug === realmSlug.toLowerCase());
+}
+
+/**
+ * Blizzard path of a character profile. Accepts a Character Name or Slug and
+ * rejects names that are not valid on the realm before calling Blizzard.
+ */
+export function buildCharacterPath(
+    realmSlug: string,
+    characterName: string
+): string {
+    if (!isValidCharacterName(realmSlug, characterName)) {
+        throw new InvalidCharacterNameError(realmSlug, characterName);
+    }
+    const slug = encodeURIComponent(toCharacterSlug(characterName));
+    return findRealmConfig(realmSlug)?.omitRealmInPath
+        ? `/profile/wow/character/${slug}`
+        : `/profile/wow/character/${realmSlug.toLowerCase()}/${slug}`;
+}
+
+export function buildGuildPath(realmSlug: string, guildSlug: string): string {
+    return findRealmConfig(realmSlug)?.omitRealmInPath
+        ? `/data/wow/guild/${guildSlug}`
+        : `/data/wow/guild/${realmSlug.toLowerCase()}/${guildSlug}`;
+}
 
 export function findNamespace(
     realmSlug: string,
     type: "profile" | "static" | "dynamic"
 ): string | null {
-    const realm = currentRealms.find((r) => r.slug === realmSlug.toLowerCase());
+    const realm = findRealmConfig(realmSlug);
     if (!realm) return null;
     const namespaceObj = realm.namespaces.find((n) => n.type === type);
     return namespaceObj ? namespaceObj.namespace : null;
