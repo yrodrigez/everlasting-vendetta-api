@@ -1,0 +1,373 @@
+{
+    "character": {
+        "key": {
+            "href": "https://eu.api.blizzard.com/profile/wow/character/aldo-ferro?namespace=profile-forever-eu"
+        },
+        "name": "Aldo",
+        "id": 1111111,
+        "surname": "Ferro",
+        "slug": "aldo-ferro"
+    },
+    "equipped_items": [
+        {
+            "item": {
+                "key": {
+                    "href": "https://eu.api.blizzard.com/data/wow/item/16727?namespace=static-1.60.1_70399-forever-eu"
+                },
+                "id": 16727
+            },
+            "slot": {
+                "type": "HEAD",
+                "name": "Head"
+            },
+            "quantity": 1,
+            "context": 1,
+            "quality": {
+                "type": "RARE",
+                "name": "Rare"
+            },
+            "name": "Lightforge Helm",
+            "media": {
+                "key": {
+                    "href": "https://eu.api.blizzard.com/data/wow/media/item/16727?namespace=static-1.60.1_70399-forever-eu"
+                },
+                "id": 16727
+            },
+            "item_class": {
+                "key": {
+                    "href": "https://eu.api.blizzard.com/data/wow/item-class/4?namespace=static-1.60.1_70399-forever-eu"
+                },
+                "name": "Armor",
+                "id": 4
+            },
+            "item_subclass": {
+                "key": {
+                    "href": "https://eu.api.blizzard.com/data/wow/item-class/4/item-subclass/4?namespace=static-1.60.1_70399-forever-eu"
+                },
+                "name": "Plate",
+                "id": 4
+            },
+            "inventory_type": {
+                "type": "HEAD",
+                "name": "Head"
+            },
+            "binding": {
+                "type": "ON_ACQUIRE",
+                "name": "Binds when picked up"
+            },
+            "armor": {
+                "value": 526,
+                "display": {
+                    "display_string": "526 Armor",
+                    "color": {
+                        "r": 255,
+                        "g": 255,
+                        "b": 255,
+                        "a": 1
+                    }
+                }
+            },
+            "stats": [
+                {
+                    "type": {
+                        "type": "INTELLECT",
+                        "name": "Intellect"
+                    },
+                    "value": 13,
+                    "display": {
+                        "display_string": "+13 Intellect",
+                        "color": {
+                            "r": 255,
+                            "g": 255,
+                            "b": 255,
+                            "a": 1
+                        }
+                    }
+                },
+                {
+                    "type": {
+                        "type": "AGILITY",
+                        "name": "Agility"
+                    },
+                    "value": 7,
+                    "display": {
+                        "display_string": "+7 Agility",
+                        "color": {
+                            "r": 255,
+                            "g": 255,
+                            "b": 255,
+                            "a": 1
+                        }
+                    }
+                },
+                {
+                    "type": {
+                        "type": "STRENGTH",
+                        "name": "Strength"
+                    },
+                    "value": 14,
+                    "display": {
+                        "display_string": "+14 Strength",
+                        "color": {
+                            "r": 255,
+                            "g": 255,
+                            "b": 255,
+                            "a": 1
+                        }
+                    }
+                },
+                {
+                    "type": {
+                        "type": "STAMINA",
+                        "name": "Stamina"
+                    },
+                    "value": 20,
+                    "display": {
+                        "display_string": "+20 Stamina",
+                        "color": {
+                            "r": 255,
+                            "g": 255,
+                            "b": 255,
+                            "a": 1
+                        }
+                    }
+                },
+                {
+                    "type": {
+                        "type": "MANA_REGENERATION",
+                        "name": "Mana Regeneration per 5 sec"
+                    },
+                    "value": 4,
+                    "is_equip_bonus": true,
+                    "display": {
+                        "display_string": "+4 Mana Regeneration per 5 sec",
+                        "color": {
+                            "r": 0,
+                            "g": 255,
+                            "b": 0,
+                            "a": 1
+                        }
+                    }
+                }
+            ],
+            "sell_price": {
+                "value": 28736,
+                "display_strings": {
+                    "header": "Sell Price:",
+                    "gold": "2",
+                    "silver": "87",
+                    "copper": "36"
+                }
+            },
+            "requirements": {
+                "level": {
+                    "value": 57,
+                    "display_string": "Requires Level 57"
+                }
+            },
+            "set": {
+                "item_set": {
+                    "key": {
+                        "href": "https://eu.api.blizzard.com/data/wow/item-set/188?namespace=static-1.60.1_70399-forever-eu"
+                    },
+                    "name": "Lightforge Armor",
+                    "id": 188
+                },
+                "items": [
+                    {
+                        "item": {
+                            "key": {
+                                "href": "https://eu.api.blizzard.com/data/wow/item/16723?namespace=static-1.60.1_70399-forever-eu"
+                            },
+                            "name": "Lightforge Belt",
+                            "id": 16723
+                        }
+                    },
+                    {
+                        "item": {
+                            "key": {
+                                "href": "https://eu.api.blizzard.com/data/wow/item/16725?namespace=static-1.60.1_70399-forever-eu"
+                            },
+                            "name": "Lightforge Boots",
+                            "id": 16725
+                        }
+                    },
+                    {
+                        "item": {
+                            "key": {
+                                "href": "https://eu.api.blizzard.com/data/wow/item/16722?namespace=static-1.60.1_70399-forever-eu"
+                            },
+                            "name": "Lightforge Bracers",
+                            "id": 16722
+                        }
+                    },
+                    {
+                        "item": {
+                            "key": {
+                                "href": "https://eu.api.blizzard.com/data/wow/item/16726?namespace=static-1.60.1_70399-forever-eu"
+                            },
+                            "name": "Lightforge Breastplate",
+                            "id": 16726
+                        }
+                    },
+                    {
+                        "item": {
+                            "key": {
+                                "href": "https://eu.api.blizzard.com/data/wow/item/16724?namespace=static-1.60.1_70399-forever-eu"
+                            },
+                            "name": "Lightforge Gauntlets",
+                            "id": 16724
+                        }
+                    },
+                    {
+                        "item": {
+                            "key": {
+                                "href": "https://eu.api.blizzard.com/data/wow/item/16728?namespace=static-1.60.1_70399-forever-eu"
+                            },
+                            "name": "Lightforge Legplates",
+                            "id": 16728
+                        }
+                    },
+                    {
+                        "item": {
+                            "key": {
+                                "href": "https://eu.api.blizzard.com/data/wow/item/16729?namespace=static-1.60.1_70399-forever-eu"
+                            },
+                            "name": "Lightforge Spaulders",
+                            "id": 16729
+                        }
+                    },
+                    {
+                        "item": {
+                            "key": {
+                                "href": "https://eu.api.blizzard.com/data/wow/item/16727?namespace=static-1.60.1_70399-forever-eu"
+                            },
+                            "name": "Lightforge Helm",
+                            "id": 16727
+                        },
+                        "is_equipped": true
+                    }
+                ],
+                "effects": [
+                    {
+                        "display_string": "(2) Set: +8 All Resistances.",
+                        "required_count": 2
+                    },
+                    {
+                        "display_string": "(3) Set: Increases damage and healing done by magical spells and effects by up to 18.",
+                        "required_count": 3
+                    },
+                    {
+                        "display_string": "(4) Set: When struck by a harmful spell, has a 7% chance of Silencing the caster for 3 sec. Can only occur once every 60 sec.",
+                        "required_count": 4
+                    },
+                    {
+                        "display_string": "(5) Set: Chance on melee autoattack and spellcast to increase your damage and healing done by magical spells and effects by up to 65 for 10 sec.",
+                        "required_count": 5
+                    },
+                    {
+                        "display_string": "(6) Set: Restores 8 mana per 5 sec.",
+                        "required_count": 6
+                    }
+                ],
+                "display_string": "Lightforge Armor (1/8)"
+            },
+            "durability": {
+                "value": 73,
+                "display_string": "Durability 73 / 80"
+            }
+        },
+        {
+            "item": {
+                "key": {
+                    "href": "https://eu.api.blizzard.com/data/wow/item/275838?namespace=static-1.60.1_70399-forever-eu"
+                },
+                "id": 275838
+            },
+            "slot": {
+                "type": "NECK",
+                "name": "Neck"
+            },
+            "quantity": 1,
+            "context": 11,
+            "quality": {
+                "type": "UNCOMMON",
+                "name": "Uncommon"
+            },
+            "name": "Dirtwalker Pendant",
+            "media": {
+                "key": {
+                    "href": "https://eu.api.blizzard.com/data/wow/media/item/275838?namespace=static-1.60.1_70399-forever-eu"
+                },
+                "id": 275838
+            },
+            "item_class": {
+                "key": {
+                    "href": "https://eu.api.blizzard.com/data/wow/item-class/4?namespace=static-1.60.1_70399-forever-eu"
+                },
+                "name": "Armor",
+                "id": 4
+            },
+            "item_subclass": {
+                "key": {
+                    "href": "https://eu.api.blizzard.com/data/wow/item-class/4/item-subclass/0?namespace=static-1.60.1_70399-forever-eu"
+                },
+                "name": "Miscellaneous",
+                "id": 0
+            },
+            "inventory_type": {
+                "type": "NECK",
+                "name": "Neck"
+            },
+            "binding": {
+                "type": "ON_ACQUIRE",
+                "name": "Binds when picked up"
+            },
+            "stats": [
+                {
+                    "type": {
+                        "type": "STRENGTH",
+                        "name": "Strength"
+                    },
+                    "value": 11,
+                    "display": {
+                        "display_string": "+11 Strength",
+                        "color": {
+                            "r": 255,
+                            "g": 255,
+                            "b": 255,
+                            "a": 1
+                        }
+                    }
+                },
+                {
+                    "type": {
+                        "type": "SPIRIT",
+                        "name": "Spirit"
+                    },
+                    "value": 6,
+                    "is_equip_bonus": true,
+                    "display": {
+                        "display_string": "+6 Spirit",
+                        "color": {
+                            "r": 0,
+                            "g": 255,
+                            "b": 0,
+                            "a": 1
+                        }
+                    }
+                }
+            ],
+            "sell_price": {
+                "value": 15470,
+                "display_strings": {
+                    "header": "Sell Price:",
+                    "gold": "1",
+                    "silver": "54",
+                    "copper": "70"
+                }
+            },
+            "is_subclass_hidden": true
+        }
+    ]
+}

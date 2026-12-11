@@ -1,6 +1,6 @@
-import { IRoleRepository } from "../../domain/repositories/i-role-repository.ts";
-import { createLogger } from "../logging/index.ts";
-import { DatabaseClient } from "../database/database-client-factory.ts";
+import { IRoleRepository } from "../../domain/repositories/i-role-repository";
+import { createLogger } from "../logging/index";
+import { DatabaseClient } from "../database/database-client-factory";
 
 export class RoleRepository implements IRoleRepository {
     constructor(

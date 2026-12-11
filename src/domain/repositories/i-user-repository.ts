@@ -1,5 +1,5 @@
-import { User } from "../entities/auth/user.ts";
-import { Member } from "../entities/member.ts";
+import { User } from "../entities/auth/user";
+import { Member } from "../entities/member";
 
 export interface IUserRepository {
     findById(id: string): Promise<User | null>;

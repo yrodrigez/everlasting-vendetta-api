@@ -1,9 +1,9 @@
 import type {
     CachedGearScore,
     IGearScoreCacheRepository,
-} from "@repositories/gearscore/i-gearscore-cache-repository.ts";
-import type { GearScoreColor } from "../../domain/entities/gearscore/gear-score.ts";
-import type { DatabaseClient } from "../database/database-client-factory.ts";
+} from "@repositories/gearscore/i-gearscore-cache-repository";
+import type { GearScoreColor } from "../../domain/entities/gearscore/gear-score";
+import type { DatabaseClient } from "../database/database-client-factory";
 
 export class GearScoreCacheRepository implements IGearScoreCacheRepository {
     constructor(private readonly supabase: DatabaseClient) {}

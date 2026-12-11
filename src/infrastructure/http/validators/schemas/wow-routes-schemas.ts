@@ -1,4 +1,5 @@
 import { z } from "zod/v3";
+import { CHARACTER_PROFILE_RESOURCES } from "@repositories/i-wow-character-service";
 
 export const wowProfileCharactersSchema = z.object({
     access_token: z.string().min(1, "Access token is required"),
@@ -37,6 +38,14 @@ export const wowCharacterParamsSchema = characterAvatarParamsSchema;
 export const wowCharacterQuerySchema = characterAvatarQuerySchema;
 export type WowCharacterParams = CharacterAvatarParams;
 export type WowCharacterQuery = CharacterAvatarQuery;
+
+export const characterProfileResourceParamsSchema =
+    characterAvatarParamsSchema.extend({
+        resource: z.enum(CHARACTER_PROFILE_RESOURCES),
+    });
+export type CharacterProfileResourceParams = z.infer<
+    typeof characterProfileResourceParamsSchema
+>;
 
 export const wowItemQuerySchema = z.object({
     force: z.string().optional(),

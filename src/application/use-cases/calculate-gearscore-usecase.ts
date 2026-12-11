@@ -1,9 +1,9 @@
-import { ICharacterEquipmentService } from "@repositories/gearscore/i-character-equipment-service.ts";
-import ITokenRepository from "@repositories/i-token-repository.ts";
+import { ICharacterEquipmentService } from "@repositories/gearscore/i-character-equipment-service";
+import ITokenRepository from "@repositories/i-token-repository";
 import pLimit from "p-limit";
-import { type GearScore } from "../../domain/entities/gearscore/gear-score.ts";
-import { GearScoreResolver } from "../services/gear-score/gear-score-resolver.ts";
-import { createLogger } from "@infrastructure/logging/index.ts";
+import { type GearScore } from "../../domain/entities/gearscore/gear-score";
+import { GearScoreResolver } from "../services/gear-score/gear-score-resolver";
+import { createLogger } from "@infrastructure/logging/index";
 
 export interface CalculateGearScoreRequest {
     characters: { name: string; realm: string }[];

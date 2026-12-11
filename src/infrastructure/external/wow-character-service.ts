@@ -1,33 +1,33 @@
-import BlizzardApi from "./blizzard-api.ts";
-import { WoWCharacter } from "../../domain/entities/wow/wow-character.ts";
-import { BlizzardApiError } from "../../domain/errors/blizzard-api-error.ts";
-import { IWowCharacterService } from "../../domain/repositories/i-wow-character-service.ts";
-import { findNamespace } from "@infrastructure/environment.ts";
+import BlizzardApi from "./blizzard-api";
+import { WoWCharacter } from "../../domain/entities/wow/wow-character";
+import { BlizzardApiError } from "../../domain/errors/blizzard-api-error";
+import {
+    type CharacterProfileResource,
+    IWowCharacterService,
+} from "../../domain/repositories/i-wow-character-service";
+import { buildCharacterPath, findNamespace } from "@infrastructure/environment";
+import { isForeverRealm } from "@domain/entities/wow/forever-realm";
+import { withForeverIdentity } from "./forever-character";
+import { BattleNetHttpClient } from "./battle-net-http-client";
 
-export class WowCharacterService
-    extends BlizzardApi
-    implements IWowCharacterService
-{
+export class WowCharacterService extends BlizzardApi implements IWowCharacterService {
+    constructor(
+        private readonly httpClient: BattleNetHttpClient,
+    ) {
+        super();
+    }
     async getCharacter(
         realmSlug: string,
         characterName: string,
         token: string
     ): Promise<WoWCharacter> {
-        const isCharacterNameValid = /^\p{L}{2,12}$/u.test(
-            characterName.toLocaleLowerCase()
-        );
-        if (!isCharacterNameValid) {
-            throw new Error(`Invalid character name: ${characterName}`);
-        }
+        const path = buildCharacterPath(realmSlug, characterName);
         const namespace = findNamespace(realmSlug, "profile");
         if (!namespace) {
             throw new Error(`Namespace not found for realm: ${realmSlug}`);
         }
-        const response = await fetch(
-            this.createUrl(
-                `/profile/wow/character/${realmSlug}/${characterName.toLowerCase()}`,
-                { namespace }
-            ),
+        const response = await this.httpClient.fetch(
+            this.createUrl(path, { namespace }),
             {
                 headers: {
                     Authorization: `Bearer ${token}`,
@@ -48,9 +48,11 @@ export class WowCharacterService
             );
         }
 
-        const data = await response.json();
+        const data = (await response.json()) as Record<string, unknown>;
 
-        return WoWCharacter.fromApiResponse(data);
+        return WoWCharacter.fromApiResponse(
+            isForeverRealm(realmSlug) ? withForeverIdentity(data) : data
+        );
     }
 
     async getCharacterAvatar(
@@ -58,15 +60,13 @@ export class WowCharacterService
         characterName: string,
         token: string
     ): Promise<string> {
+        const path = buildCharacterPath(realmSlug, characterName);
         const namespace = findNamespace(realmSlug, "profile");
         if (!namespace) {
             throw new Error(`Namespace not found for realm: ${realmSlug}`);
         }
-        const response = await fetch(
-            this.createUrl(
-                `/profile/wow/character/${realmSlug}/${characterName.toLowerCase()}/character-media`,
-                { namespace }
-            ),
+        const response = await this.httpClient.fetch(
+            this.createUrl(`${path}/character-media`, { namespace }),
             {
                 headers: {
                     Authorization: `Bearer ${token}`,
@@ -86,6 +86,43 @@ export class WowCharacterService
         ) ?? { value: "/avatar-anon.png" };
 
         return avatarObject.value;
+    }
+
+    async getCharacterProfileResource(
+        realmSlug: string,
+        characterName: string,
+        resource: CharacterProfileResource,
+        token: string
+    ): Promise<Record<string, unknown>> {
+        const path = buildCharacterPath(realmSlug, characterName);
+        const namespace = findNamespace(realmSlug, "profile");
+        if (!namespace) {
+            throw new Error(`Namespace not found for realm: ${realmSlug}`);
+        }
+        const response = await this.httpClient.fetch(
+            this.createUrl(`${path}/${resource}`, { namespace }),
+            {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            }
+        );
+
+        if (!response.ok) {
+            const text = await response.text();
+            throw new BlizzardApiError(
+                `Error fetching character ${resource}: ${characterName} on ${realmSlug}`,
+                response.status,
+                text
+            );
+        }
+
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { _links, ...body } = (await response.json()) as Record<
+            string,
+            unknown
+        >;
+        return body;
     }
 
     async getCharacterWithAvatar(

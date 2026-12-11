@@ -1,8 +1,8 @@
-import type { IMemberRepository } from "@domain/repositories/i-member-repository.ts";
-import { Member } from "@domain/entities/member.ts";
-import type { DatabaseClient } from "@infrastructure/database/database-client-factory.ts";
-import { MemberRepositoryError } from "@domain/errors/member-repository-error.ts";
-import type { SQLDatabaseClientFactory } from "@infrastructure/database/sql/sql-database-client-factory.ts";
+import type { IMemberRepository } from "@domain/repositories/i-member-repository";
+import { Member } from "@domain/entities/member";
+import type { DatabaseClient } from "@infrastructure/database/database-client-factory";
+import { MemberRepositoryError } from "@domain/errors/member-repository-error";
+import type { SQLDatabaseClientFactory } from "@infrastructure/database/sql/sql-database-client-factory";
 
 const MEMBER_TABLE = "ev_member";
 

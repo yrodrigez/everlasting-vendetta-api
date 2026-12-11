@@ -1,4 +1,4 @@
-import { DomainError } from "./domain-error.ts";
+import { DomainError } from "./domain-error";
 
 export class WowAccountRepositoryError extends DomainError {
     public readonly code: string = "WOW_ACCOUNT_REPOSITORY_ERROR";

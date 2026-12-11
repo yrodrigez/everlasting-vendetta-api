@@ -14,7 +14,6 @@
         "outDir": "./dist",
         "rootDir": "./src",
         "ignoreDeprecations": "5.0",
-        "baseUrl": ".",
         "paths": {
             "@entities/*": ["./src/domain/entities/*"],
             "@errors/*": ["./src/domain/errors/*"],
@@ -27,7 +26,8 @@
             "@validators/*": ["./src/infrastructure/http/validators/*"],
             "@dto/*": ["./src/application/dto/*"],
             "@infrastructure/*": ["./src/infrastructure/*"],
-            "@domain/*": ["./src/domain/*"]
+            "@domain/*": ["./src/domain/*"],
+            "src/*": ["./src/*"]
         }
     },
     "include": ["src/**/*"],

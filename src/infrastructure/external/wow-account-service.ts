@@ -1,13 +1,33 @@
-import { WowUserProfile } from "../../domain/entities/wow/wow-user-profile.ts";
-import { BlizzardApiError } from "../../domain/errors/blizzard-api-error.ts";
-import { type IWowAccountService } from "../../domain/repositories/i-wow-account-service.ts";
-import BlizzardApi from "./blizzard-api.ts";
+import { WowUserProfile } from "../../domain/entities/wow/wow-user-profile";
+import { BlizzardApiError } from "../../domain/errors/blizzard-api-error";
+import { type IWowAccountService } from "../../domain/repositories/i-wow-account-service";
+import { BattleNetHttpClient } from "./battle-net-http-client";
+import BlizzardApi from "./blizzard-api";
+import { findNamespace } from "@infrastructure/environment";
+import { FOREVER_REALM } from "@domain/entities/wow/forever-realm";
+import { withForeverIdentity } from "./forever-character";
+
+type BlizzardUserProfile = {
+    wow_accounts?: { characters?: Record<string, unknown>[] }[];
+};
+
+function withForeverCharacters(profile: BlizzardUserProfile) {
+    return {
+        ...profile,
+        wow_accounts: (profile.wow_accounts ?? []).map((account) => ({
+            ...account,
+            characters: (account.characters ?? []).map(withForeverIdentity),
+        })),
+    };
+}
 
 export default class WowAccountService
     extends BlizzardApi
-    implements IWowAccountService
-{
-    constructor(private readonly namespaces: string[]) {
+    implements IWowAccountService {
+    constructor(
+        private readonly namespaces: string[],
+        private readonly httpClient: BattleNetHttpClient,
+    ) {
         super();
     }
 
@@ -17,21 +37,30 @@ export default class WowAccountService
         }
 
         const responses = await Promise.all(
-            this.namespaces.map(async (ns) => {
-                return fetch(
-                    this.createUrl("profile/user/wow", {
-                        namespace: ns,
-                    }),
+            this.namespaces.map(async (namespace) => ({
+                namespace,
+                response: await this.httpClient.fetch(
+                    this.createUrl("profile/user/wow", { namespace }),
                     {
                         headers: {
                             Authorization: `Bearer ${token}`,
                         },
                     }
-                );
-            })
+                ),
+            }))
         );
 
-        for (const response of responses) {
+        // A 404 means the account has no characters in that namespace.
+        const found = responses.filter(
+            ({ response }) => response.status !== 404
+        );
+        if (found.length === 0) {
+            throw new BlizzardApiError(
+                "Failed to fetch profile summary: no WoW profile found in any namespace"
+            );
+        }
+
+        for (const { response } of found) {
             if (!response.ok) {
                 const errorData = await response.text();
                 throw new BlizzardApiError(
@@ -40,8 +69,14 @@ export default class WowAccountService
             }
         }
 
+        const foreverNamespace = findNamespace(FOREVER_REALM.slug, "profile");
         const data = await Promise.all(
-            responses.map(async (response) => await response.json())
+            found.map(async ({ namespace, response }) => {
+                const profile = (await response.json()) as BlizzardUserProfile;
+                return namespace === foreverNamespace
+                    ? withForeverCharacters(profile)
+                    : profile;
+            })
         );
 
         const accounts = data.map((accountData) => {

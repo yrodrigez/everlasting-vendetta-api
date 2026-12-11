@@ -1,8 +1,12 @@
 import type { WowGuildOutput } from "@dto/wow-guild/wow-guild-output";
-import { BlizzardApiError } from "src/domain/errors/blizzard-api-error.ts";
-import type { IWowGuildService } from "src/domain/services/i-wow-guild-service";
+
 import BlizzardApi from "./blizzard-api";
-import { findNamespace } from "@infrastructure/environment";
+import { buildGuildPath, findNamespace } from "@infrastructure/environment";
+import { isForeverRealm, FOREVER_REALM } from "@domain/entities/wow/forever-realm";
+import { withForeverIdentity } from "./forever-character";
+import { IWowGuildService } from "@domain/services/i-wow-guild-service";
+import { BlizzardApiError } from "@errors/blizzard-api-error";
+import { BattleNetHttpClient } from "./battle-net-http-client";
 
 type BlizzardGuildRosterResponse = {
     guild?: {
@@ -34,30 +38,49 @@ type BlizzardGuildRosterResponse = {
     }>;
 };
 
+// Guild rank names per realm, indexed by Blizzard's rank number (0 = guild
+// master). Blizzard only sends the number, so these mirror the in-game setup.
+const CLASSIC_GUILD_RANKS = [
+    "GUILD_MASTER",
+    "RAID_LEADER",
+    "RESP_COMRADE",
+    "RESP_VETERAN",
+    "RESP_RAIDER",
+    "OFFICER_ALT",
+    "BANNED",
+    "SOCIAL",
+    "ALTER",
+    "MEMBER",
+];
+
+const FOREVER_GUILD_RANKS = [
+    "GUILD_MASTER",
+    "RAID_LEADER",
+    "OFFICER",
+    "VETERAN",
+    "MEMBER",
+    "ALTER",
+    "INITIATE",
+];
+
+function guildRank(
+    realmSlug: string,
+    rank: number
+): { id: number; name: string; isAlt: boolean } {
+    const names = isForeverRealm(realmSlug)
+        ? FOREVER_GUILD_RANKS
+        : CLASSIC_GUILD_RANKS;
+    const name = names[rank] || `RANK_${rank}`;
+    const isAlt = name.toLowerCase().includes("alt");
+    return { id: rank, name, isAlt };
+}
+
 export class WowGuildService extends BlizzardApi implements IWowGuildService {
-    private rankNumberToNameMap(rank: number): {
-        id: number;
-        name: string;
-        isAlt: boolean;
-    } {
-        const rankNames = [
-            "GUILD_MASTER",
-            "RAID_LEADER",
-            "RESP_COMRADE",
-            "RESP_VETERAN",
-            "RESP_RAIDER",
-            "OFFICER_ALT",
-            "BANNED",
-            "SOCIAL",
-            "ALTER",
-            "MEMBER",
-        ];
-
-        const name = rankNames[rank] || `RANK_${rank}`;
-        const isAlt = name.toLowerCase().includes("alt");
-        return { id: rank, name, isAlt };
+    constructor(
+        private readonly httpClient: BattleNetHttpClient,
+    ) {
+        super();
     }
-
     async getGuildRoster(
         realmSlug: string,
         guildSlug: string,
@@ -71,11 +94,11 @@ export class WowGuildService extends BlizzardApi implements IWowGuildService {
         }
 
         const url = this.createUrl(
-            `/data/wow/guild/${encodeURIComponent(normalizedRealm)}/${encodeURIComponent(normalizedGuild)}/roster`,
+            `${buildGuildPath(encodeURIComponent(normalizedRealm), encodeURIComponent(normalizedGuild))}/roster`,
             { namespace }
         );
 
-        const response = await fetch(url, {
+        const response = await this.httpClient.fetch(url, {
             headers: {
                 Authorization: `Bearer ${token}`,
             },
@@ -88,9 +111,21 @@ export class WowGuildService extends BlizzardApi implements IWowGuildService {
             );
         }
 
-        const data = (await response.json()) as BlizzardGuildRosterResponse;
+        const raw = (await response.json()) as BlizzardGuildRosterResponse;
+        const isForever = isForeverRealm(normalizedRealm);
+        const data: BlizzardGuildRosterResponse = isForever
+            ? {
+                  ...raw,
+                  members: (raw.members ?? []).map((entry) => ({
+                      ...entry,
+                      character: entry.character
+                          ? withForeverIdentity(entry.character)
+                          : entry.character,
+                  })),
+              }
+            : raw;
 
-        const guildRealm = data.guild?.realm;
+        const guildRealm = isForever ? FOREVER_REALM : data.guild?.realm;
         const baseRealm = {
             id: guildRealm?.id ?? 0,
             name: guildRealm?.name ?? normalizedRealm,
@@ -103,7 +138,7 @@ export class WowGuildService extends BlizzardApi implements IWowGuildService {
 
         const members = (data.members ?? []).map((entry) => {
             const characterRealm = entry.character?.realm;
-            const rank = this.rankNumberToNameMap(entry.rank ?? 9);
+            const rank = guildRank(normalizedRealm, entry.rank ?? 9);
             return {
                 key: {
                     href: entry.character?.key?.href ?? "",

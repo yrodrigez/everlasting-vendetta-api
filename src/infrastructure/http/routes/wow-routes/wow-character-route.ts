@@ -1,60 +1,92 @@
-import { DatabaseClientFactory } from "@database/database-client-factory";
-import { BlizzardOauthService } from "@external/blizzard-oauth-service";
-import { CharacterEquipmentService } from "@external/character-equipment-service";
 import { createRoute } from "@http/hono-adapter";
-import { authMiddleware } from "@http/middleware/auth.middleware";
+import { WowCharacterController } from "@http/controllers/wow/wow-character-controller";
 import {
+    characterProfileResourceParamsSchema,
+    type CharacterProfileResourceParams,
     wowCharacterParamsSchema,
     wowCharacterQuerySchema,
     type WowCharacterParams,
     type WowCharacterQuery,
 } from "@http/validators/schemas/wow-routes-schemas";
+import type { Container } from "@infrastructure/di/container";
+import { EXTERNAL_TOKENS } from "@infrastructure/di/external/external.container";
+import { WOW_TOKENS } from "@infrastructure/di/wow/wow.container";
 import { Hono } from "hono";
-import { WowCharacterUseCaseFactory } from "src/infrastructure/factories/wow/wow-character-usecase-factory";
-import { BlizzardTokenRepository } from "src/infrastructure/repositories/blizzard-token-repository";
+import { characterNameFromSlug } from "@domain/entities/wow/character-name";
 
-const wowCharacterRouter = new Hono();
+export function buildWowCharacterRoute(container: Container): Hono {
+    const wowCharacterRouter = new Hono();
 
-wowCharacterRouter.get(
-    "/:realm/:name/equipment",
-    authMiddleware,
-    createRoute<unknown, unknown, unknown, WowCharacterParams>(
-        {
-            functionName: "wow-character-equipment",
-            paramsSchema: wowCharacterParamsSchema,
-        },
-        async ({ params }) => {
-            const databaseClient = DatabaseClientFactory.getInstance();
-            const tokenRepository = new BlizzardTokenRepository(
-                databaseClient,
-                new BlizzardOauthService()
-            );
-            const token = await tokenRepository.getCurrentToken();
-            const equipmentService = new CharacterEquipmentService();
+    wowCharacterRouter.get(
+        "/:realm/:name/equipment",
+        createRoute<unknown, unknown, unknown, WowCharacterParams>(
+            {
+                functionName: "wow-character-equipment",
+                paramsSchema: wowCharacterParamsSchema,
+            },
+            async ({ params }) => {
+                const tokenRepository = container.resolve(
+                    EXTERNAL_TOKENS.BlizzardTokenRepository
+                );
+                const equipmentService = container.resolve(
+                    EXTERNAL_TOKENS.CharacterEquipmentService
+                );
+                const token = await tokenRepository.getCurrentToken();
 
-            return equipmentService.fetchEquipment(
-                params.name.toLowerCase(),
-                params.realm.toLowerCase(),
-                token.access_token
-            );
-        }
-    )
-);
+                return equipmentService.fetchEquipment(
+                    params.name.toLowerCase(),
+                    params.realm.toLowerCase(),
+                    token.access_token
+                );
+            }
+        )
+    );
 
-wowCharacterRouter.get(
-    "/:realm/:name",
-    authMiddleware,
-    createRoute<unknown, unknown, WowCharacterQuery, WowCharacterParams>(
-        {
-            functionName: "wow-character",
-            querySchema: wowCharacterQuerySchema,
-            paramsSchema: wowCharacterParamsSchema,
-        },
-        async (ctx) => {
-            const controller = WowCharacterUseCaseFactory.make();
-            return controller.handle(ctx);
-        }
-    )
-);
+    // Blizzard character resources as Blizzard sends them, so the frontend
+    // never calls Blizzard directly.
+    wowCharacterRouter.get(
+        "/:realm/:name/profile/:resource",
+        createRoute<unknown, unknown, unknown, CharacterProfileResourceParams>(
+            {
+                functionName: "wow-character-profile-resource",
+                paramsSchema: characterProfileResourceParamsSchema,
+            },
+            async ({ params }) => {
+                const tokenRepository = container.resolve(
+                    EXTERNAL_TOKENS.BlizzardTokenRepository
+                );
+                const characterService = container.resolve(
+                    EXTERNAL_TOKENS.WowCharacterService
+                );
+                const token = await tokenRepository.getCurrentToken();
+                const realm = params.realm.toLowerCase();
 
-export default wowCharacterRouter;
+                return characterService.getCharacterProfileResource(
+                    realm,
+                    characterNameFromSlug(realm, params.name),
+                    params.resource,
+                    token.access_token
+                );
+            }
+        )
+    );
+
+    wowCharacterRouter.get(
+        "/:realm/:name",
+        createRoute<unknown, unknown, WowCharacterQuery, WowCharacterParams>(
+            {
+                functionName: "wow-character",
+                querySchema: wowCharacterQuerySchema,
+                paramsSchema: wowCharacterParamsSchema,
+            },
+            async (ctx) => {
+                const controller = new WowCharacterController(
+                    container.resolve(WOW_TOKENS.GetWowCharacterUseCase)
+                );
+                return controller.handle(ctx);
+            }
+        )
+    );
+
+    return wowCharacterRouter;
+}

@@ -1,10 +1,7 @@
 import type { IEventTrackingService } from "@domain/services/i-event-tracking-service";
 import type { ITokenService } from "@domain/services/i-token-service";
 import { UserContextService } from "@domain/services/user-context-service";
-import { BlizzardOauthService } from "@external/blizzard-oauth-service";
 import { DiscordApi } from "@external/discord-api";
-import WowAccountService from "@external/wow-account-service";
-import { WowCharacterService } from "@external/wow-character-service";
 import { getEnvironment } from "@infrastructure/environment";
 import { AuthRepository } from "@infrastructure/repositories/auth-repository";
 import { BannedRepository } from "@infrastructure/repositories/banned-repository";
@@ -37,6 +34,9 @@ import { SyncBattlenetMembersToUserUsecase } from "@use-cases/sync-battlenet-mem
 import { SyncMembersToNewUserUseCase } from "@use-cases/sync-members-to-new-user-usecase";
 import { type Container, createToken } from "../container";
 import { DATABASE_TOKENS } from "../persistence/database.container";
+import { WellKnownJwksUseCase } from "@use-cases/well-known-jwks.usecase";
+import AuthConfig from "@infrastructure/config/auth.config";
+import { EXTERNAL_TOKENS } from "../external/external.container";
 
 export const AUTH_TOKENS = {
     AuthRepository: createToken<IAuthRepository>("AuthRepository"),
@@ -53,9 +53,6 @@ export const AUTH_TOKENS = {
     JwtTokenGenerator: createToken<ITokenService>("JwtTokenGenerator"),
     EventTrackingService: createToken<IEventTrackingService>(
         "EventTrackingService"
-    ),
-    BlizzardOauthService: createToken<BlizzardOauthService>(
-        "BlizzardOauthService"
     ),
     DiscordApiClient: createToken<IDiscordApiClient>("DiscordApiClient"),
     UserContextService: createToken<UserContextService>("UserContextService"),
@@ -91,13 +88,11 @@ export const AUTH_TOKENS = {
     RevokeAllTokensUseCase: createToken<RevokeAllTokensUseCase>(
         "RevokeAllTokensUseCase"
     ),
+    WellKnownJwksUseCase: createToken<WellKnownJwksUseCase>("WellKnownJwksUseCase"),
+    AuthConfig: createToken<AuthConfig>("AuthConfig"),
 } as const;
 
 export function registerAuthDependencies(container: Container): void {
-    container.singleton(
-        AUTH_TOKENS.BlizzardOauthService,
-        () => new BlizzardOauthService()
-    );
     container.singleton(AUTH_TOKENS.DiscordApiClient, () => new DiscordApi());
 
     container.singleton(
@@ -135,9 +130,24 @@ export function registerAuthDependencies(container: Container): void {
         (c) => new RealmsRepository(c.resolve(DATABASE_TOKENS.SupabaseClient))
     );
 
-    container.singleton(AUTH_TOKENS.JwtTokenGenerator, () => {
-        const { jwtSecret, jwtKid, jwtRefreshSecret } = getEnvironment();
-        return new JWTTokenService(jwtSecret, jwtRefreshSecret, jwtKid);
+    container.singleton(AUTH_TOKENS.AuthConfig, () => {
+        const environment = getEnvironment();
+        return new AuthConfig({
+            privateKey: JSON.parse(environment.jwtPrivateKey),
+            publicKey: JSON.parse(environment.jwtPublicKey),
+            refreshKey: environment.jwtRefreshSecret,
+            anonKey: environment.jwtAnonKey,
+        });
+    });
+
+    container.singleton(AUTH_TOKENS.JwtTokenGenerator, (c) => {
+        const authConfig = c.resolve(AUTH_TOKENS.AuthConfig);
+        return new JWTTokenService({
+            privateKey: authConfig.privateKey,
+            publicKey: authConfig.publicKey,
+            refreshKey: authConfig.refreshKey,
+            anonKey: authConfig.anonKey,
+        });
     });
     container.singleton(
         AUTH_TOKENS.EventTrackingService,
@@ -155,28 +165,29 @@ export function registerAuthDependencies(container: Container): void {
     });
 
     container.singleton(AUTH_TOKENS.SyncBattlenetMembersToUserUseCase, (c) => {
-        const environment = getEnvironment();
         return new SyncBattlenetMembersToUserUsecase(
-            c.resolve(AUTH_TOKENS.BlizzardOauthService),
-            new WowAccountService(environment.profileNamespaces),
-            new WowCharacterService(),
+            c.resolve(EXTERNAL_TOKENS.BlizzardOauthService),
+            c.resolve(EXTERNAL_TOKENS.WowAccountService),
+            c.resolve(EXTERNAL_TOKENS.WowCharacterService),
             c.resolve(AUTH_TOKENS.MemberRepository),
             c.resolve(AUTH_TOKENS.WowAccountRepository),
             c.resolve(AUTH_TOKENS.RealmsRepository)
         );
     });
+
     container.singleton(AUTH_TOKENS.SyncMembersToNewUserUseCase, (c) => {
         return new SyncMembersToNewUserUseCase(
             c.resolve(AUTH_TOKENS.MemberRepository)
         );
     });
+
     container.singleton(AUTH_TOKENS.AuthenticateWithBattleNetUseCase, (c) => {
         const environment = getEnvironment();
         return new AuthenticateWithBattleNetUseCase(
-            c.resolve(AUTH_TOKENS.BlizzardOauthService),
+            c.resolve(EXTERNAL_TOKENS.BlizzardOauthService),
             c.resolve(AUTH_TOKENS.AuthRepository),
-            new WowAccountService(environment.profileNamespaces),
-            new WowCharacterService(),
+            c.resolve(EXTERNAL_TOKENS.WowAccountService),
+            c.resolve(EXTERNAL_TOKENS.WowCharacterService),
             c.resolve(AUTH_TOKENS.MemberRepository),
             c.resolve(AUTH_TOKENS.JwtTokenGenerator),
             c.resolve(AUTH_TOKENS.UserContextService),
@@ -197,7 +208,7 @@ export function registerAuthDependencies(container: Container): void {
             c.resolve(AUTH_TOKENS.SyncBattlenetMembersToUserUseCase),
             c.resolve(AUTH_TOKENS.SyncMembersToNewUserUseCase),
             c.resolve(AUTH_TOKENS.DiscordApiClient),
-            c.resolve(AUTH_TOKENS.BlizzardOauthService)
+            c.resolve(EXTERNAL_TOKENS.BlizzardOauthService)
         );
     });
     container.singleton(AUTH_TOKENS.LoginUseCase, (c) => {
@@ -241,6 +252,13 @@ export function registerAuthDependencies(container: Container): void {
     container.singleton(AUTH_TOKENS.RevokeAllTokensUseCase, (c) => {
         return new RevokeAllTokensUseCase(
             c.resolve(AUTH_TOKENS.AuthRepository)
+        );
+    });
+
+    container.singleton(AUTH_TOKENS.WellKnownJwksUseCase, (c) => {
+        const authConfig = c.resolve(AUTH_TOKENS.AuthConfig);
+        return new WellKnownJwksUseCase(
+            { keys: [authConfig.publicKey] },
         );
     });
 }

@@ -19,6 +19,9 @@ module.exports = {
         "^@external/(.*)$": "<rootDir>/src/infrastructure/external/$1",
         "^@http/(.*)$": "<rootDir>/src/infrastructure/http/$1",
         "^@infrastructure/(.*)$": "<rootDir>/src/infrastructure/$1",
+        "^@utils/(.*)$": "<rootDir>/src/utils/$1",
+        "^@domain/(.*)$": "<rootDir>/src/domain/$1",
+        "^@validators/(.*)$": "<rootDir>/src/infrastructure/http/validators/$1",
         "^src/(.*)$": "<rootDir>/src/$1",
     },
     collectCoverageFrom: [

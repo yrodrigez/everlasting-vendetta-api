@@ -1,8 +1,9 @@
-import { getEnvironment } from "../environment.ts";
-import BlizzardToken from "../../domain/entities/blizzard-token.ts";
-import { BlizzardApiError } from "../../domain/errors/blizzard-api-error.ts";
-import { IBlizzardOAuthService } from "../../domain/services/i-blizzard-oauth-service.ts";
-import { createLogger } from "../logging/logger.ts";
+import { getEnvironment } from "../environment";
+import BlizzardToken from "../../domain/entities/blizzard-token";
+import { BlizzardApiError } from "../../domain/errors/blizzard-api-error";
+import { IBlizzardOAuthService } from "../../domain/services/i-blizzard-oauth-service";
+import { createLogger } from "../logging/logger";
+import { BattleNetHttpClient } from "./battle-net-http-client";
 
 const environment = getEnvironment();
 export class BlizzardOauthService implements IBlizzardOAuthService {
@@ -12,6 +13,10 @@ export class BlizzardOauthService implements IBlizzardOAuthService {
     private logger = createLogger("BlizzardOauthService");
     private readonly oauthUrl: string = "https://oauth.battle.net";
 
+    constructor(
+        private readonly httpClient: BattleNetHttpClient,
+    ) { }
+
     async getUserInfo(
         accessToken: string
     ): Promise<{ id: number; battletag: string }> {
@@ -19,7 +24,7 @@ export class BlizzardOauthService implements IBlizzardOAuthService {
             region: this.region,
         });
 
-        const response = await fetch(
+        const response = await this.httpClient.fetch(
             `${this.oauthUrl}${this.userInfoPath}?${params.toString()}`,
             {
                 method: "GET",
@@ -48,7 +53,7 @@ export class BlizzardOauthService implements IBlizzardOAuthService {
             region: this.region,
         });
 
-        const response = await fetch(
+        const response = await this.httpClient.fetch(
             `${this.oauthUrl}${this.checkTokenPath}?${params.toString()}`,
             {
                 method: "POST",
@@ -73,10 +78,8 @@ export class BlizzardOauthService implements IBlizzardOAuthService {
 
         if (!blizzardClientId || !blizzardClientSecret) {
             throw new BlizzardApiError(
-                `Blizzard Client ID or Secret not set in environment variables. Missing ${
-                    !blizzardClientId ? "BLIZZARD_CLIENT_ID" : ""
-                } ${
-                    !blizzardClientSecret ? "BLIZZARD_CLIENT_SECRET" : ""
+                `Blizzard Client ID or Secret not set in environment variables. Missing ${!blizzardClientId ? "BLIZZARD_CLIENT_ID" : ""
+                } ${!blizzardClientSecret ? "BLIZZARD_CLIENT_SECRET" : ""
                 } environment variable(s)`
             );
         }
@@ -96,7 +99,7 @@ export class BlizzardOauthService implements IBlizzardOAuthService {
             scope: "wow.profile",
         });
 
-        const response = await fetch(`${this.oauthUrl}/token`, {
+        const response = await this.httpClient.fetch(`${this.oauthUrl}/token`, {
             method: "POST",
             headers: this.refreshTokenHeaders,
             body: body,

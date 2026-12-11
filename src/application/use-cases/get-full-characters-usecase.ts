@@ -1,6 +1,6 @@
-import { WoWCharacter } from "@entities/wow/wow-character.ts";
-import { IWowCharacterService } from "../../domain/repositories/i-wow-character-service.ts";
-import { createLogger } from "../../infrastructure/logging/logger.ts";
+import { WoWCharacter } from "@entities/wow/wow-character";
+import { IWowCharacterService } from "../../domain/repositories/i-wow-character-service";
+import { createLogger } from "../../infrastructure/logging/logger";
 
 export default class GetFullCharactersUsecase {
     private readonly logger = createLogger("GetFullCharactersUsecase");

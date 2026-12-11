@@ -1,13 +1,13 @@
 import { Hono } from "hono";
-import wowRoutes from "./wow-routes";
+import { buildWowRoutes } from "./wow-routes";
 import { buildAuthRoutes } from "./auth";
-import { gearscoreRoutes } from "./gearscore-route";
+import { buildGearscoreRoutes } from "./gearscore-route";
 import realmsRoutes from "./realms";
 import { buildCharacterRoutes } from "./characters";
 import { raidRoutes } from "./raid";
 import analyticsRoutes from "./analytics";
 import discordRoutes from "./discord";
-import resetRoutes from "./reset";
+import { buildResetRoutes } from "./reset";
 import { buildEvxRoutes } from "./evx";
 import type { Container } from "@infrastructure/di/container";
 
@@ -22,13 +22,13 @@ export function buildRoutes(container: Container): Hono {
         });
     });
 
-    routes.route("/wow", wowRoutes);
+    routes.route("/wow", buildWowRoutes(container));
     routes.route("/auth", buildAuthRoutes(container));
-    routes.route("/gearscore", gearscoreRoutes);
+    routes.route("/gearscore", buildGearscoreRoutes(container));
     routes.route("/realms", realmsRoutes);
     routes.route("/auth/characters", buildCharacterRoutes(container));
     routes.route("/raids", raidRoutes);
-    routes.route("/reset", resetRoutes);
+    routes.route("/reset", buildResetRoutes(container));
     routes.route("/analytics", analyticsRoutes);
     routes.route("/discord", discordRoutes);
     routes.route("/evx", buildEvxRoutes(container));

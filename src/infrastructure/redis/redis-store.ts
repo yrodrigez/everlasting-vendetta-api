@@ -1,6 +1,6 @@
-import { StorePort } from "../../application/ports/store/store.port.ts";
+import { StorePort } from "../../application/ports/store/store.port";
 import { createClient, type RedisClientType, type RedisArgument } from "redis";
-import { RedisConfig } from "@infrastructure/config/redis.config.ts";
+import { RedisConfig } from "@infrastructure/config/redis.config";
 
 export class RedisStore implements StorePort {
     private readonly client: RedisClientType;

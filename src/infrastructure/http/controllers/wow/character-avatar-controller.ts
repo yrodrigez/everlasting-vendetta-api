@@ -1,4 +1,5 @@
 import { type RouteContext } from "@http/hono-adapter";
+import { characterNameFromSlug } from "@domain/entities/wow/character-name";
 import {
     type CharacterAvatarParams,
     type CharacterAvatarQuery,
@@ -20,7 +21,7 @@ export class CharacterAvatarController {
         const forceRefresh = this.normalizeForceFlag(query.force);
 
         return this.characterAvatarUseCase.execute({
-            characterName: params.name,
+            characterName: characterNameFromSlug(params.realm, params.name),
             realmSlug: params.realm,
             forceRefresh,
         });

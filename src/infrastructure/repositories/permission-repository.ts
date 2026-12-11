@@ -1,6 +1,6 @@
-import { IPermissionRepository } from "../../domain/repositories/i-permission-repository.ts";
-import { DatabaseClient } from "../database/database-client-factory.ts";
-import { createLogger } from "../logging/index.ts";
+import { IPermissionRepository } from "../../domain/repositories/i-permission-repository";
+import { DatabaseClient } from "../database/database-client-factory";
+import { createLogger } from "../logging/index";
 
 export class PermissionRepository implements IPermissionRepository {
     constructor(

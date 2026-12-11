@@ -1,13 +1,15 @@
 import { WowHeadItemOutput } from "@dto/wow-items/wow-head-item-output";
-import { IWoWHeadService } from "src/domain/services/i-wow-head-service";
+
+import { IWoWHeadService } from "@domain/services/i-wow-head-service";
 import { WoWHeadParser } from "./wow-head-parser";
+import { nextWowheadDataEnv, WOWHEAD_DATA_ENVS } from "./wowhead-data-envs";
 
 export class WoWHeadService implements IWoWHeadService {
     constructor() {}
 
     async fetchItemDetails(
         itemId: number,
-        env: number = 4
+        env: number = WOWHEAD_DATA_ENVS[0]
     ): Promise<WowHeadItemOutput> {
         const url = `https://nether.wowhead.com/tooltip/item/${itemId}?dataEnv=${env}&locale=0`;
         const response = await fetch(url, {
@@ -17,9 +19,9 @@ export class WoWHeadService implements IWoWHeadService {
             },
         });
 
-        if (!response.ok && env === 4) {
-            // retry with 5 for TBC items
-            return this.fetchItemDetails(itemId, 5);
+        const nextEnv = nextWowheadDataEnv(env);
+        if (!response.ok && nextEnv !== undefined) {
+            return this.fetchItemDetails(itemId, nextEnv);
         }
 
         if (!response.ok) {

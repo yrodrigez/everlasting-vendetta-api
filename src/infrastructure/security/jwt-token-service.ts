@@ -1,36 +1,68 @@
-import jwt from "jsonwebtoken";
 import { AccessTokenPayload } from "@dto/auth/access-token-payload";
-import { RefreshTokenPayload } from "@dto/auth/refresh-token-payload";
-import { ITokenService } from "src/domain/services/i-token-service";
-import { TokenPair } from "@dto/auth/token-pair";
 import { GenerateTokenPairInput } from "@dto/auth/generate-token-pair-input";
-import { getEnvironment } from "../environment";
 import { Provider } from "@dto/auth/provider";
+import { RefreshTokenPayload } from "@dto/auth/refresh-token-payload";
+import { TokenPair } from "@dto/auth/token-pair";
+import type { PrivateKey, PublicKey } from "@infrastructure/config/auth.config";
+import type { webcrypto } from "crypto";
+import {
+    base64url,
+    importJWK,
+    jwtVerify,
+    SignJWT,
+} from "jose";
+import { ITokenService } from "src/domain/services/i-token-service";
 
-const { sign, verify, decode } = jwt;
+export type Key = Awaited<ReturnType<typeof importJWK>>
+
 export class JWTTokenService implements ITokenService {
-    private accessSecret: string | Buffer;
-    private refreshSecret: string | Buffer;
-    private readonly anonKey: string | Buffer;
-    private jwtKid: string;
+    private privateKey: Key = null as unknown as Key;
+    private publicKey: Key = null as unknown as Key;
+    private refreshKey: Key = null as unknown as Key;
+    private anonKey: Key = null as unknown as Key;
+    private isInitialized: boolean = false;
+    private readonly ready: Promise<void>;
 
-    constructor(
-        accessSecret: string | Buffer,
-        refreshSecret: string | Buffer,
-        jwtKid: string
-    ) {
-        this.accessSecret = accessSecret;
-        this.refreshSecret = refreshSecret;
-        this.jwtKid = jwtKid;
-        const config = getEnvironment();
-        this.anonKey = config.jwtAnonKey;
+    constructor(private readonly deps: {
+        privateKey: PrivateKey
+        publicKey: PublicKey
+        refreshKey: string
+        anonKey: string
+    }) {
+        this.ready = this.initialize();
     }
 
-    decodeToken(token: string): AccessTokenPayload | RefreshTokenPayload {
-        return decode(token) as AccessTokenPayload | RefreshTokenPayload;
+    private async initialize(): Promise<void> {
+        if (this.isInitialized) {
+            return;
+        }
+
+        this.privateKey = await importJWK(this.deps.privateKey);
+        this.publicKey = await importJWK(this.deps.publicKey);
+        this.refreshKey = await importJWK({
+            kty: 'oct',
+            k: base64url.encode(new TextEncoder().encode(this.deps.refreshKey)),
+            alg: "HS256",
+        });
+
+        this.anonKey = await importJWK({
+            kty: 'oct',
+            k: base64url.encode(new TextEncoder().encode(this.deps.anonKey)),
+            alg: "HS256",
+        });
+
+        this.isInitialized = true;
     }
 
-    signRefreshFromJti({
+    async decodeToken(token: string, key: webcrypto.CryptoKey): Promise<AccessTokenPayload | RefreshTokenPayload> {
+        await this.ready;
+
+        const { payload } = await jwtVerify(token, key);
+
+        return payload as unknown as AccessTokenPayload | RefreshTokenPayload;
+    }
+
+    async signRefreshFromJti({
         jti,
         userId,
         family_id,
@@ -42,20 +74,26 @@ export class JWTTokenService implements ITokenService {
         family_id: string;
         provider: Provider;
         exp: number;
-    }): { token: string; expiry: number; jti: string } {
+    }): Promise<{ token: string; expiry: number; jti: string }> {
+        await this.ready;
         const now = Math.floor(Date.now() / 1000);
         const refreshTokenPayload: RefreshTokenPayload = {
             jti,
             sub: userId,
             iat: now,
             exp: exp || now + 30 * 24 * 60 * 60, // 30 days
+            nbf: now,
             type: "refresh",
             provider,
             family_id, // Link to family
         };
-        const refreshToken = sign(refreshTokenPayload, this.refreshSecret, {
-            algorithm: "HS256",
-        });
+
+        const refreshToken = await new SignJWT({
+            ...refreshTokenPayload
+        })
+            .setProtectedHeader({ alg: 'HS256' })
+            .sign(this.refreshKey);
+
         return {
             token: refreshToken,
             expiry: refreshTokenPayload.exp,
@@ -63,11 +101,12 @@ export class JWTTokenService implements ITokenService {
         };
     }
 
-    generateAccessToken(input: Partial<GenerateTokenPairInput>): {
+    async generateAccessToken(input: Partial<GenerateTokenPairInput>): Promise<{
         token: string;
         expiry: number;
         jti: string;
-    } {
+    }> {
+        await this.ready;
         const now = Math.floor(Date.now() / 1000);
 
         if (
@@ -81,15 +120,16 @@ export class JWTTokenService implements ITokenService {
 
         const accessTokenJti = crypto.randomUUID();
         const accessTokenPayload: AccessTokenPayload = {
-            iss: "https://ijzwizzfjawlixolcuia.supabase.co/auth/v1",
+            iss: "https://everlastingvendetta.com/api/auth/", //"https://ijzwizzfjawlixolcuia.supabase.co/auth/v1",
             jti: accessTokenJti,
             sub: input.userId,
             iat: now,
-            exp: now + 15 * 60, // 15 minutes
+            exp: now + 2 * 60, // 2 minutes
             type: "access",
             aal: "aal1",
             aud: "authenticated",
             role: "authenticated",
+            nbf: now,
 
             // Rich user data
             isBanned: input.isBanned || false,
@@ -102,10 +142,11 @@ export class JWTTokenService implements ITokenService {
             email: "",
         };
 
-        const accessToken = sign(accessTokenPayload, this.accessSecret, {
-            algorithm: "HS256",
-            header: { kid: this.jwtKid, alg: "HS256", typ: "JWT" },
-        });
+        const accessToken = await new SignJWT({
+            ...accessTokenPayload
+        })
+            .setProtectedHeader({ alg: 'ES256', typ: 'JWT', kid: this.deps.privateKey.kid })
+            .sign(this.privateKey)
 
         return {
             token: accessToken,
@@ -114,11 +155,12 @@ export class JWTTokenService implements ITokenService {
         };
     }
 
-    generateRefreshToken(input: Partial<GenerateTokenPairInput>): {
+    async generateRefreshToken(input: Partial<GenerateTokenPairInput>): Promise<{
         token: string;
         expiry: number;
         jti: string;
-    } {
+    }> {
+        await this.ready;
         const now = Math.floor(Date.now() / 1000);
 
         if (!input.userId || !input.provider || !input.familyId) {
@@ -133,14 +175,17 @@ export class JWTTokenService implements ITokenService {
             sub: input.userId,
             iat: now,
             exp: now + 30 * 24 * 60 * 60, // 30 days
+            nbf: now,
             type: "refresh",
             provider: input.provider,
             family_id: input.familyId, // Link to family
         };
 
-        const refreshToken = sign(refreshTokenPayload, this.refreshSecret, {
-            algorithm: "HS256",
-        });
+        const refreshToken = await new SignJWT({
+            ...refreshTokenPayload
+        })
+            .setProtectedHeader({ alg: 'HS256' })
+            .sign(this.refreshKey);
 
         return {
             token: refreshToken,
@@ -149,17 +194,18 @@ export class JWTTokenService implements ITokenService {
         };
     }
 
-    generateTokenPair(input: GenerateTokenPairInput): TokenPair {
+    async generateTokenPair(input: GenerateTokenPairInput): Promise<TokenPair> {
+        await this.ready;
         const {
             token: accessToken,
             expiry: accessTokenExpiry,
             jti: accessTokenJti,
-        } = this.generateAccessToken(input);
+        } = await this.generateAccessToken(input);
         const {
             token: refreshToken,
             expiry: refreshTokenExpiry,
             jti: refreshTokenJti,
-        } = this.generateRefreshToken(input);
+        } = await this.generateRefreshToken(input);
         return {
             accessToken,
             refreshToken,
@@ -170,21 +216,35 @@ export class JWTTokenService implements ITokenService {
         };
     }
 
-    verifyAccessToken(token: string): AccessTokenPayload {
-        return verify(token, this.accessSecret, {
-            algorithms: ["HS256"],
-        }) as AccessTokenPayload;
+    async verifyAccessToken(token: string): Promise<AccessTokenPayload> {
+        await this.ready;
+        return jwtVerify<AccessTokenPayload>(token, this.publicKey, {
+            algorithms: ['ES256'],
+        }).then((result) => result.payload);
     }
 
-    verifyRefreshToken(token: string): RefreshTokenPayload {
-        return verify(token, this.refreshSecret, {
-            algorithms: ["HS256"],
-        }) as RefreshTokenPayload;
+    async verifyRefreshToken(token: string): Promise<RefreshTokenPayload> {
+        await this.ready;
+        return jwtVerify<RefreshTokenPayload>(token, this.refreshKey, {
+            algorithms: ['HS256'],
+        }).then((result) => result.payload);
     }
 
-    verifyAnonToken(token: string): AccessTokenPayload {
-        return verify(token, this.anonKey, {
+    async verifyAnonToken(token: string): Promise<AccessTokenPayload> {
+        await this.ready;
+        return jwtVerify<AccessTokenPayload>(token, this.anonKey, {
             algorithms: ["HS256"],
-        }) as AccessTokenPayload;
+        }).then((result) => result.payload);
+    }
+
+    getClaims(token: string): Record<string, any> {
+        const [_, body] = token.split('.');
+
+        try {
+            return JSON.parse(atob(body))
+        } catch (e) {
+            console.error(e);
+            throw new Error('Failed to get claims');
+        }
     }
 }

@@ -72,7 +72,7 @@ export class AuthenticateWithDiscordUseCase {
             });
 
             // Generate token pair
-            const tokenPair = this.tokenService.generateTokenPair({
+            const tokenPair = await this.tokenService.generateTokenPair({
                 userId: userId,
                 roles: userContext.roles,
                 permissions: userContext.permissions,

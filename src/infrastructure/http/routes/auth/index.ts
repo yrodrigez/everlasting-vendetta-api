@@ -13,12 +13,15 @@ import { buildRefreshSessionRoute } from "./refresh";
 import { buildRevokeRoute } from "./revoke";
 import { buildRevokeAllRoute } from "./revoke-all";
 import { buildSessionsRoute } from "./sessions";
+import { buildWellKnownRouter } from "./well-known.router";
 
 export function buildAuthRoutes(container: Container): Hono {
     const router = new Hono();
     const authMiddleware = createAuthMiddleware(
         container.resolve(AUTH_TOKENS.JwtTokenGenerator)
     );
+
+    router.route("/.well-known", buildWellKnownRouter(container));
 
     const loginController = new LoginController(
         container.resolve(AUTH_TOKENS.LoginUseCase)
@@ -67,6 +70,7 @@ export function buildAuthRoutes(container: Container): Hono {
         "/my-profile",
         buildGetMyProfileRoute(getMyProfileController, authMiddleware)
     );
+    
 
     return router;
 }

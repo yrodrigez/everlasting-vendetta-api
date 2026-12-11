@@ -22,7 +22,7 @@ export class RefreshSessionTokenUseCase {
         userAgent,
     }: RefreshTokenInput): Promise<RefreshTokenOutput> {
         const verifiedToken =
-            this.tokenService.verifyRefreshToken(refreshToken);
+            await this.tokenService.verifyRefreshToken(refreshToken);
 
         if (
             verifiedToken.type !== "refresh" ||
@@ -98,7 +98,7 @@ export class RefreshSessionTokenUseCase {
                 throw new Error("Head token not found");
             }
 
-            const resignedRefresh = this.tokenService.signRefreshFromJti({
+            const resignedRefresh = await this.tokenService.signRefreshFromJti({
                 jti: headToken.jti,
                 userId: headToken.userId,
                 family_id: headToken.familyId,
@@ -106,7 +106,7 @@ export class RefreshSessionTokenUseCase {
                 exp: Math.floor(headToken.expiresAt.getTime() / 1000),
             });
 
-            const newAccessToken = this.tokenService.generateAccessToken({
+            const newAccessToken = await this.tokenService.generateAccessToken({
                 userId: verifiedToken.sub,
                 roles: userContext.roles,
                 permissions: userContext.permissions,
@@ -143,7 +143,7 @@ export class RefreshSessionTokenUseCase {
             };
         }
 
-        const newTokenPair = this.tokenService.generateTokenPair({
+        const newTokenPair = await this.tokenService.generateTokenPair({
             userId: verifiedToken.sub,
             provider: verifiedToken.provider,
             familyId: verifiedToken.family_id,
@@ -192,7 +192,7 @@ export class RefreshSessionTokenUseCase {
         };
 
         if (activeFamilyToken.jti !== newTokenPair.refreshTokenJti) {
-            const resignedRefresh = this.tokenService.signRefreshFromJti({
+            const resignedRefresh = await this.tokenService.signRefreshFromJti({
                 jti: activeFamilyToken.jti,
                 userId: activeFamilyToken.userId,
                 family_id: activeFamilyToken.familyId,
