@@ -1,4 +1,4 @@
-import { TokenRevocationReason } from "src/domain/types/auth-types";
+import { TokenRevocationReason } from "@domain/types/auth-types";
 import { Provider } from "./provider";
 
 /**

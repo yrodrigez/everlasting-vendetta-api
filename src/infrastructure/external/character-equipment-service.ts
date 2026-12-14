@@ -75,7 +75,7 @@ export class CharacterEquipmentService implements ICharacterEquipmentService {
                 fetchUrl.searchParams.set("locale", LOCALE);
             }
 
-            const gems = item?.enchantments
+            const gems = realm === 'forever' ? [] : item?.enchantments
                 ?.filter(
                     (e: any) =>
                         !e.enchantment_slot?.type && e.enchantment_slot?.id > 0
