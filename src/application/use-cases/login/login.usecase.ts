@@ -16,17 +16,6 @@ type LoginResult = StoredSession & {
     userId: string;
 };
 
-type SelectedCharacterMetadata = {
-    realm?: {
-        slug?: string | null;
-    } | null;
-    character?: {
-        realm?: {
-            slug?: string | null;
-        } | null;
-    } | null;
-};
-
 export class LoginUseCase {
     constructor(
         private readonly authenticateWithBattleNetUseCase: AuthenticateWithBattleNetUseCase,
@@ -74,7 +63,6 @@ export class LoginUseCase {
 
     async execute(input: SessionInput): Promise<SessionOutput> {
         const loginResult = await this.orchestrateLogin(input);
-        await this.ensureSelectedCharacterHasRealm(loginResult.userId);
 
         const session: StoredSession = {
             refreshToken: loginResult.refreshToken,
@@ -102,39 +90,5 @@ export class LoginUseCase {
             ...session,
             sessionId: sessionId.getValue(),
         };
-    }
-
-    private async ensureSelectedCharacterHasRealm(
-        userId: string
-    ): Promise<void> {
-        const key = `selected_character:${userId}`;
-        const selectedCharacter =
-            await this.storePort.get<SelectedCharacterMetadata>(key);
-
-        if (!selectedCharacter) {
-            return;
-        }
-
-        if (this.hasRealmSlug(selectedCharacter)) {
-            return;
-        }
-
-        await this.storePort.remove(key);
-        throw new AuthError(
-            "Selected character is missing realm",
-            "SELECTED_CHARACTER_MISSING_REALM",
-            400
-        );
-    }
-
-    private hasRealmSlug(
-        selectedCharacter: SelectedCharacterMetadata
-    ): boolean {
-        const realmSlug =
-            selectedCharacter.realm?.slug ??
-            selectedCharacter.character?.realm?.slug ??
-            "";
-
-        return realmSlug.trim().length > 0;
     }
 }

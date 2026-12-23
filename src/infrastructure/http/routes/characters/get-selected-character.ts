@@ -1,9 +1,11 @@
 import { createRoute } from "@http/hono-adapter";
 import { Hono, type MiddlewareHandler } from "hono";
-import type { StorePort } from "src/application/ports/store/store.port";
+import type { IMemberRepository } from "@repositories/i-member-repository";
+import { AuthError } from "@errors/auth-error";
+import { officialCharacter } from "@use-cases/set-selected-character-usecase";
 
 export function buildGetSelectedCharacterRoute(
-    store: StorePort,
+    repository: IMemberRepository,
     authMiddleware: MiddlewareHandler
 ) {
     const getSelectedCharacterRoute = new Hono();
@@ -14,15 +16,16 @@ export function buildGetSelectedCharacterRoute(
         createRoute(
             {
                 functionName: "get-selected-character",
+                rawJson: true,
             },
-            async ({ c }) => {
-                const user = c.get("user");
+            async ({ user }) => {
                 if (!user) {
-                    throw new Error("User not authenticated");
+                    throw new AuthError("User not authenticated");
                 }
-
-                const key = `selected_character:${user.userId}`;
-                return store.get(key);
+                const member = await repository.findSelectedByUserId(
+                    user.userId
+                );
+                return member ? officialCharacter(member) : null;
             }
         )
     );

@@ -25,4 +25,10 @@ _Avoid_: character (when meaning the stored record), player
 
 **Guild Member**:
 User with at least one **Member** in the Everlasting Vendetta guild on any allowed **Realm**, **Forever** included.
+
+**Selected Character**:
+The single **Member** a user has most recently confirmed across all devices and **Realms**. A user can have no **Selected Character**, including after unlinking that **Member**.
+
+**Selected Role**:
+The user's last valid choice of combat role or combination of roles for a particular **Member**. Each **Member** retains its own choice regardless of which one is the **Selected Character**.
 _Avoid_: guildie

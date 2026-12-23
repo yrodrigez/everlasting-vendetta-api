@@ -18,27 +18,38 @@ export class MemberRepository implements IMemberRepository {
     }: {
         userId: string;
         characterId: number;
-    }): Promise<void> {
-        const query = /* sql */ `
-            UPDATE ${MEMBER_TABLE} AS member
-            SET is_selected = (member.id = $1)
-            WHERE member.user_id = $2
-            AND EXISTS (
-                SELECT 1
-                FROM ${MEMBER_TABLE} AS target
-                WHERE target.id = $1
-                    AND target.user_id = $2
-            )
-            RETURNING id;
-        `;
-
+    }): Promise<Member | null> {
         try {
-            await this.postgresClient.query(query, [characterId, userId]);
+            const [row] = await this.postgresClient.query(
+                "SELECT * FROM public.select_member_character($1, $2)",
+                [userId, characterId]
+            );
+            return row ? Member.fromDB(row) : null;
         } catch (error: any) {
             throw new MemberRepositoryError(
                 `Error setting selected character for user: ${error.message || "Unknown error"}`
             );
         }
+    }
+
+    async setCharacterRole(
+        userId: string,
+        characterId: number,
+        selectedRole: string
+    ): Promise<Member | null> {
+        const { data, error } = await this.database
+            .from(MEMBER_TABLE)
+            .update({ selected_role: selectedRole })
+            .eq("user_id", userId)
+            .eq("id", characterId)
+            .select("*")
+            .maybeSingle();
+        if (error) {
+            throw new MemberRepositoryError(
+                `Error updating character role: ${error.message}`
+            );
+        }
+        return data ? Member.fromDB(data) : null;
     }
 
     async isUserGuildMember(
@@ -62,10 +73,33 @@ export class MemberRepository implements IMemberRepository {
         return (data?.length ?? 0) > 0;
     }
 
+    async unlinkCharacter(
+        userId: string,
+        characterId: number
+    ): Promise<boolean> {
+        const { data, error } = await this.database
+            .from(MEMBER_TABLE)
+            .update({
+                user_id: null,
+                is_selected: false,
+                updated_at: new Date().toISOString(),
+            })
+            .eq("user_id", userId)
+            .eq("id", characterId)
+            .select("id")
+            .maybeSingle();
+        if (error) {
+            throw new MemberRepositoryError(
+                `Error unlinking character: ${error.message}`
+            );
+        }
+        return Boolean(data);
+    }
+
     async unlinkAllFromUserId(userId: string): Promise<Member[]> {
         const { data, error } = await this.database
             .from(MEMBER_TABLE)
-            .update({ user_id: null, wow_account_id: 0 })
+            .update({ user_id: null, wow_account_id: 0, is_selected: false })
             .eq("user_id", userId)
             .select("*");
 
@@ -301,9 +335,11 @@ export class MemberRepository implements IMemberRepository {
                     Object.fromEntries(
                         Object.entries(m.toJSON()).filter(([k, v]) => {
                             return (
-                                dangerouslyAllowEmptyValues.includes(
+                                k !== "is_selected" &&
+                                (dangerouslyAllowEmptyValues.includes(
                                     k as keyof Member
-                                ) || Boolean(v)
+                                ) ||
+                                    Boolean(v))
                             );
                         })
                     )

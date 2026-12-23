@@ -26,6 +26,20 @@ export type MemberCharacter = {
     faction: string;
 };
 
+const classicRoles: Record<string, string[]> = {
+    tank: ["warrior", "paladin", "druid"],
+    healer: ["priest", "paladin", "shaman", "druid"],
+    dps: ["warrior", "paladin", "rogue", "shaman", "druid"],
+    rdps: ["druid", "priest", "mage", "warlock", "hunter", "shaman"],
+};
+
+const discoveryRoles = {
+    tank: [...classicRoles.tank, "rogue", "warlock"],
+    healer: [...classicRoles.healer, "mage"],
+    dps: [...classicRoles.dps, "hunter"],
+    rdps: classicRoles.rdps.filter((name) => name !== "shaman"),
+};
+
 export class Member {
     is_selected: boolean;
     constructor(
@@ -48,6 +62,17 @@ export class Member {
 
     public get userId(): string | undefined {
         return this._userId;
+    }
+
+    canPlayRole(role: string): boolean {
+        const { playable_class, character_class, realm } = this.character;
+        const name = (
+            playable_class?.name ?? character_class?.name
+        )?.toLowerCase();
+        if (!name || !realm?.slug) return false;
+        const roles: Record<string, string[]> =
+            realm.slug === "living-flame" ? discoveryRoles : classicRoles;
+        return role.split("-").every((part) => roles[part]?.includes(name));
     }
 
     static fromWoWCharacter(
@@ -112,19 +137,22 @@ export class Member {
             row.user_id,
             row.wow_account_id,
             {
-                id: row.character.id,
+                id: Number(row.id),
+                selectedRole: row.selected_role ?? undefined,
                 name: row.character.name,
                 realm: {
-                    id: row.character.realm.id,
-                    name: row.character.realm.name,
-                    slug: row.character.realm.slug,
+                    id: row.character.realm?.id,
+                    name: row.character.realm?.name,
+                    slug: row.character.realm?.slug,
                 },
                 level: row.character.level,
                 playable_class: {
-                    name: row.character.playable_class.name,
+                    name:
+                        row.character.playable_class?.name ??
+                        row.character.character_class?.name,
                 },
                 character_class: {
-                    name: row.character.character_class.name,
+                    name: row.character.character_class?.name,
                 },
                 guild: row.character.guild?.id
                     ? {

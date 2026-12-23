@@ -15,6 +15,7 @@ export interface RouteConfig<
     TCookies = unknown,
 > {
     functionName: string;
+    rawJson?: boolean;
     inputSchema?: ZodTypeAny;
     querySchema?: ZodTypeAny;
     paramsSchema?: ZodTypeAny;
@@ -156,6 +157,8 @@ export function createRoute<
             });
 
             honoContext.header("X-Request-ID", requestId);
+            if (config.rawJson)
+                return honoContext.json(result as object | null);
             return ResponseMapper.success(result, requestId);
         } catch (error: unknown) {
             const duration = Date.now() - startTime;

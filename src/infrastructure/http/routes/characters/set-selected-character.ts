@@ -2,10 +2,10 @@ import { createRoute } from "@http/hono-adapter";
 import { SetSelectedCharacterUseCase } from "@use-cases/set-selected-character-usecase";
 import { Hono, type MiddlewareHandler } from "hono";
 import { z } from "zod/v3";
+import { AuthError } from "@errors/auth-error";
 
 const setSelectedCharacterSchema = z.object({
-    characterId: z.number(),
-    character: z.record(z.any()),
+    characterId: z.number().int().positive().safe(),
 });
 type SetSelectedCharacterInput = z.infer<typeof setSelectedCharacterSchema>;
 
@@ -21,21 +21,14 @@ export function buildSetSelectedCharacterRoute(
         createRoute<SetSelectedCharacterInput>(
             {
                 functionName: "set-selected-character",
+                rawJson: true,
                 inputSchema: setSelectedCharacterSchema,
             },
-            async ({ c, input }) => {
-                const user = c.get("user");
+            async ({ user, input }) => {
                 if (!user) {
-                    throw new Error("User not authenticated");
+                    throw new AuthError("User not authenticated");
                 }
-
-                await useCase.execute(
-                    user.userId,
-                    input.characterId,
-                    input.character
-                );
-
-                return { ok: true };
+                return useCase.execute(user.userId, input.characterId);
             }
         )
     );
