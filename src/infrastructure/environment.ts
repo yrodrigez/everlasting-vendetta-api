@@ -37,21 +37,32 @@ type RealmConfig = {
     namespaces: { type: string; namespace: string }[];
     /** Blizzard identifies characters and guilds without a realm segment. */
     omitRealmInPath?: boolean;
+    /**
+     * GearScore colour bracket of the realm's game version, as in TacoTip and the
+     * GearScoreTBCClassic addon: Classic Era / SoD and Forever 200, TBC 400.
+     */
+    gearScoreBracketSize: number;
 };
+
+/** Bracket used for realms without one (TBC). */
+const DEFAULT_GEAR_SCORE_BRACKET_SIZE = 400;
 
 const currentRealms: RealmConfig[] = [
     {
         slug: "living-flame",
         namespaces: classicEraNamespaces,
+        gearScoreBracketSize: 200,
     },
     {
         slug: "spineshatter",
         namespaces: classicAnniversaryNamespaces,
+        gearScoreBracketSize: 400,
     },
     {
         slug: "forever",
         namespaces: foreverNamespaces,
         omitRealmInPath: true,
+        gearScoreBracketSize: 200,
     },
 ];
 
@@ -80,6 +91,13 @@ export function buildGuildPath(realmSlug: string, guildSlug: string): string {
     return findRealmConfig(realmSlug)?.omitRealmInPath
         ? `/data/wow/guild/${guildSlug}`
         : `/data/wow/guild/${realmSlug.toLowerCase()}/${guildSlug}`;
+}
+
+export function findGearScoreBracketSize(realmSlug: string): number {
+    return (
+        findRealmConfig(realmSlug.trim())?.gearScoreBracketSize ??
+        DEFAULT_GEAR_SCORE_BRACKET_SIZE
+    );
 }
 
 export function findNamespace(
