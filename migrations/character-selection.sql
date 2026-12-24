@@ -47,38 +47,4 @@ CREATE OR REPLACE TRIGGER guard_member_preferences
 BEFORE INSERT OR UPDATE ON public.ev_member
 FOR EACH ROW EXECUTE FUNCTION public.guard_member_preferences();
 
-CREATE OR REPLACE FUNCTION public.select_member_character(
-    p_user_id uuid, p_character_id bigint
-) RETURNS SETOF public.ev_member
-LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog AS $$
-BEGIN
-    -- Serialize switches even when no character is currently selected.
-    PERFORM pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0));
-    PERFORM 1 FROM public.ev_member
-    WHERE user_id = p_user_id AND id = p_character_id
-        AND character #>> '{realm,slug}' ~ '[^[:space:]]'
-    FOR UPDATE;
-    IF NOT FOUND THEN RETURN; END IF;
-
-    UPDATE public.ev_member SET is_selected = false
-    WHERE user_id = p_user_id AND is_selected AND id <> p_character_id;
-
-    RETURN QUERY UPDATE public.ev_member SET is_selected = true
-    WHERE user_id = p_user_id AND id = p_character_id RETURNING *;
-END $$;
-
-REVOKE ALL ON FUNCTION public.select_member_character(uuid,bigint) FROM PUBLIC;
-DO $$
-BEGIN
-    -- Supabase can grant explicit default privileges in addition to PUBLIC.
-    IF EXISTS (SELECT FROM pg_roles WHERE rolname='anon') THEN
-        REVOKE ALL ON FUNCTION public.select_member_character(uuid,bigint) FROM anon;
-    END IF;
-    IF EXISTS (SELECT FROM pg_roles WHERE rolname='authenticated') THEN
-        REVOKE ALL ON FUNCTION public.select_member_character(uuid,bigint) FROM authenticated;
-    END IF;
-    IF EXISTS (SELECT FROM pg_roles WHERE rolname='service_role') THEN
-        GRANT EXECUTE ON FUNCTION public.select_member_character(uuid,bigint) TO service_role;
-    END IF;
-END $$;
 COMMIT;

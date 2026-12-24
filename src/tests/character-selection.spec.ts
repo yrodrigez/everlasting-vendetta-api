@@ -38,7 +38,13 @@ function routes(selected: typeof row | null) {
         limit: () => db,
         maybeSingle: async () => ({ data: selected }),
     };
-    const sql = { query: jest.fn(async () => (selected ? [selected] : [])) };
+    const client = {
+        query: async () => ({ rows: selected ? [selected] : [] }),
+    };
+    const sql = {
+        transaction: (work: (tx: typeof client) => Promise<unknown>) =>
+            work(client),
+    };
     const repo = new MemberRepository(db as any, sql as any);
     const useCase = new SetSelectedCharacterUseCase(repo);
     return new Hono()

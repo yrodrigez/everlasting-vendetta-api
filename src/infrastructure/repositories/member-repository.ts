@@ -20,11 +20,37 @@ export class MemberRepository implements IMemberRepository {
         characterId: number;
     }): Promise<Member | null> {
         try {
-            const [row] = await this.postgresClient.query(
-                "SELECT * FROM public.select_member_character($1, $2)",
-                [userId, characterId]
-            );
-            return row ? Member.fromDB(row) : null;
+            return await this.postgresClient.transaction(async (client) => {
+                // Serialize switches even if the user has no previous selection.
+                await client.query(
+                    "SELECT pg_advisory_xact_lock(hashtextextended($1::uuid::text, 0))",
+                    [userId]
+                );
+                const params = [userId, characterId];
+                const target = await client.query(
+                    `SELECT id FROM public.ev_member
+                     WHERE user_id = $1 AND id = $2
+                       AND character #>> '{realm,slug}' ~ '[^[:space:]]'
+                     FOR UPDATE`,
+                    params
+                );
+                if (!target.rows.length) return null;
+
+                await client.query(
+                    `UPDATE public.ev_member SET is_selected = false
+                     WHERE user_id = $1 AND is_selected AND id <> $2`,
+                    params
+                );
+                const { rows } = await client.query(
+                    `UPDATE public.ev_member SET is_selected = true
+                     WHERE user_id = $1 AND id = $2 RETURNING *`,
+                    params
+                );
+                if (!rows[0]?.is_selected) {
+                    throw new Error("Character selection was not confirmed");
+                }
+                return Member.fromDB(rows[0]);
+            });
         } catch (error: any) {
             throw new MemberRepositoryError(
                 `Error setting selected character for user: ${error.message || "Unknown error"}`

@@ -1,6 +1,6 @@
 import { getEnvironment } from "@infrastructure/environment";
 import { createLogger } from "@infrastructure/logging/logger";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 
 const cleanEnvVar = (str?: string) =>
     (str ?? "").replace(/^"+|"+$/g, "").trim();
@@ -70,6 +70,26 @@ export class SQLDatabaseClientFactory {
             return false;
         } finally {
             client?.release();
+        }
+    }
+
+    async transaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
+        const client = await this.pool.connect();
+        let discard = false;
+        try {
+            await client.query("BEGIN");
+            const result = await work(client);
+            await client.query("COMMIT");
+            return result;
+        } catch (error) {
+            try {
+                await client.query("ROLLBACK");
+            } catch {
+                discard = true;
+            }
+            throw error;
+        } finally {
+            client.release(discard);
         }
     }
 
