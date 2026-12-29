@@ -30,9 +30,15 @@ export interface IMemberRepository {
     }: {
         userId: string;
         characterId: number;
-    }): Promise<void>;
+    }): Promise<Member | null>;
 
     unlinkAllFromUserId(userId: string): Promise<Member[]>;
+    unlinkCharacter(userId: string, characterId: number): Promise<boolean>;
+    setCharacterRole(
+        userId: string,
+        characterId: number,
+        selectedRole: string
+    ): Promise<Member | null>;
     isUserGuildMember(userId: string, realmSlugs: string[]): Promise<boolean>;
     findSelectedByUserId(userId: string): Promise<Member | null>;
 }

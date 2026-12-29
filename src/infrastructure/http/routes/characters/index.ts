@@ -4,12 +4,12 @@ import { createAuthMiddleware } from "@http/middleware/auth.middleware";
 import { AUTH_TOKENS } from "@infrastructure/di/auth/auth.container";
 import { CHARACTER_TOKENS } from "@infrastructure/di/characters/characters.container";
 import type { Container } from "@infrastructure/di/container";
-import { DATABASE_TOKENS } from "@infrastructure/di/persistence/database.container";
 import { buildCharacterLinkRoute } from "./link";
 import { buildCharacterLinkedRoute } from "./linked";
 import { buildSetSelectedCharacterRoute } from "./set-selected-character";
 import { buildCharacterUnlinkRoute } from "./unlink";
 import { buildGetSelectedCharacterRoute } from "./get-selected-character";
+import { buildCharacterRoleRoute } from "./role";
 
 export function buildCharacterRoutes(container: Container): Hono {
     const characterRoutes = new Hono();
@@ -42,11 +42,12 @@ export function buildCharacterRoutes(container: Container): Hono {
     );
     characterRoutes.route(
         "/selected",
-        buildGetSelectedCharacterRoute(
-            container.resolve(DATABASE_TOKENS.RedisStore),
-            authMiddleware
-        )
+        buildGetSelectedCharacterRoute(memberRepository, authMiddleware)
     );
 
+    characterRoutes.route(
+        "/role",
+        buildCharacterRoleRoute(memberRepository, authMiddleware)
+    );
     return characterRoutes;
 }

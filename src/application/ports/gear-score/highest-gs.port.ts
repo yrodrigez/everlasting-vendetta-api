@@ -11,6 +11,8 @@ export type HighestGS = {
         color: GearScoreColor;
         isFullEnchanted: boolean;
         isFullyGemmed: boolean;
+        /** Formula the gs was calculated with; missing on scores from formula 1. */
+        formulaVersion?: number;
     };
 };
 

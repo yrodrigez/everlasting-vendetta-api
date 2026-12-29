@@ -10,7 +10,7 @@ const authResult = {
 };
 
 describe("LoginUseCase", () => {
-    it("removes an invalid selected character and fails login when its realm is missing", async () => {
+    it("ignores stale Redis character metadata during login", async () => {
         const store: any = {
             get: jest.fn(async () => ({
                 id: 1,
@@ -35,15 +35,9 @@ describe("LoginUseCase", () => {
                 provider: "bnet_oauth",
                 expires_at: authResult.accessTokenExpiresAt,
             })
-        ).rejects.toMatchObject({
-            message: "Selected character is missing realm",
-            code: "SELECTED_CHARACTER_MISSING_REALM",
-            statusCode: 400,
-        });
-
-        expect(store.get).toHaveBeenCalledWith("selected_character:user-1");
-        expect(store.remove).toHaveBeenCalledWith("selected_character:user-1");
-        expect(store.set).not.toHaveBeenCalled();
+        ).resolves.toMatchObject({ sessionId: expect.any(String) });
+        expect(store.get).not.toHaveBeenCalled();
+        expect(store.remove).not.toHaveBeenCalled();
     });
 
     it("stores the session when the selected character has a realm slug", async () => {
