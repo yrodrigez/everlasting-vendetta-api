@@ -18,27 +18,64 @@ export class MemberRepository implements IMemberRepository {
     }: {
         userId: string;
         characterId: number;
-    }): Promise<void> {
-        const query = /* sql */ `
-            UPDATE ${MEMBER_TABLE} AS member
-            SET is_selected = (member.id = $1)
-            WHERE member.user_id = $2
-            AND EXISTS (
-                SELECT 1
-                FROM ${MEMBER_TABLE} AS target
-                WHERE target.id = $1
-                    AND target.user_id = $2
-            )
-            RETURNING id;
-        `;
-
+    }): Promise<Member | null> {
         try {
-            await this.postgresClient.query(query, [characterId, userId]);
+            return await this.postgresClient.transaction(async (client) => {
+                // Serialize switches even if the user has no previous selection.
+                await client.query(
+                    "SELECT pg_advisory_xact_lock(hashtextextended($1::uuid::text, 0))",
+                    [userId]
+                );
+                const params = [userId, characterId];
+                const target = await client.query(
+                    `SELECT id FROM public.ev_member
+                     WHERE user_id = $1 AND id = $2
+                       AND character #>> '{realm,slug}' ~ '[^[:space:]]'
+                     FOR UPDATE`,
+                    params
+                );
+                if (!target.rows.length) return null;
+
+                await client.query(
+                    `UPDATE public.ev_member SET is_selected = false
+                     WHERE user_id = $1 AND is_selected AND id <> $2`,
+                    params
+                );
+                const { rows } = await client.query(
+                    `UPDATE public.ev_member SET is_selected = true
+                     WHERE user_id = $1 AND id = $2 RETURNING *`,
+                    params
+                );
+                if (!rows[0]?.is_selected) {
+                    throw new Error("Character selection was not confirmed");
+                }
+                return Member.fromDB(rows[0]);
+            });
         } catch (error: any) {
             throw new MemberRepositoryError(
                 `Error setting selected character for user: ${error.message || "Unknown error"}`
             );
         }
+    }
+
+    async setCharacterRole(
+        userId: string,
+        characterId: number,
+        selectedRole: string
+    ): Promise<Member | null> {
+        const { data, error } = await this.database
+            .from(MEMBER_TABLE)
+            .update({ selected_role: selectedRole })
+            .eq("user_id", userId)
+            .eq("id", characterId)
+            .select("*")
+            .maybeSingle();
+        if (error) {
+            throw new MemberRepositoryError(
+                `Error updating character role: ${error.message}`
+            );
+        }
+        return data ? Member.fromDB(data) : null;
     }
 
     async isUserGuildMember(
@@ -62,10 +99,33 @@ export class MemberRepository implements IMemberRepository {
         return (data?.length ?? 0) > 0;
     }
 
+    async unlinkCharacter(
+        userId: string,
+        characterId: number
+    ): Promise<boolean> {
+        const { data, error } = await this.database
+            .from(MEMBER_TABLE)
+            .update({
+                user_id: null,
+                is_selected: false,
+                updated_at: new Date().toISOString(),
+            })
+            .eq("user_id", userId)
+            .eq("id", characterId)
+            .select("id")
+            .maybeSingle();
+        if (error) {
+            throw new MemberRepositoryError(
+                `Error unlinking character: ${error.message}`
+            );
+        }
+        return Boolean(data);
+    }
+
     async unlinkAllFromUserId(userId: string): Promise<Member[]> {
         const { data, error } = await this.database
             .from(MEMBER_TABLE)
-            .update({ user_id: null, wow_account_id: 0 })
+            .update({ user_id: null, wow_account_id: 0, is_selected: false })
             .eq("user_id", userId)
             .select("*");
 
@@ -301,9 +361,11 @@ export class MemberRepository implements IMemberRepository {
                     Object.fromEntries(
                         Object.entries(m.toJSON()).filter(([k, v]) => {
                             return (
-                                dangerouslyAllowEmptyValues.includes(
+                                k !== "is_selected" &&
+                                (dangerouslyAllowEmptyValues.includes(
                                     k as keyof Member
-                                ) || Boolean(v)
+                                ) ||
+                                    Boolean(v))
                             );
                         })
                     )

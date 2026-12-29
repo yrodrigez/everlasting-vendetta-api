@@ -1,12 +1,12 @@
 import { createRoute } from "@http/hono-adapter";
 import { Hono, type MiddlewareHandler } from "hono";
 import { z } from "zod/v3";
-import { Member } from "@entities/member";
+import { AuthError } from "@errors/auth-error";
 import { createLogger } from "@infrastructure/logging";
 import type { IMemberRepository } from "@repositories/i-member-repository";
 
 const unlinkSchema = z.object({
-    characterId: z.number(),
+    characterId: z.number().int().positive().safe(),
 });
 
 type UnlinkInput = z.infer<typeof unlinkSchema>;
@@ -30,32 +30,21 @@ export function buildCharacterUnlinkRoute(
             async ({ input: { characterId }, c }) => {
                 const user = c.get("user");
                 if (!user) {
-                    throw new Error("User not authenticated");
+                    throw new AuthError("User not authenticated");
                 }
 
                 const currentUserId = user.userId;
-                // Verify character exists and belongs to user
-                const character = await memberRepository.findById(characterId);
-                if (!character) {
-                    throw new Error("Character not found");
-                }
-
-                if (character.userId !== currentUserId) {
-                    throw new Error("You can only unlink your own characters");
-                }
-
-                // Create updated member with undefined user_id
-                const updated = new Member(
-                    character.id,
-                    undefined, // Remove user_id
-                    character.wowAccountId,
-                    character.character,
-                    character.registrationSource,
-                    character.created_at,
-                    new Date()
+                const unlinked = await memberRepository.unlinkCharacter(
+                    currentUserId,
+                    characterId
                 );
-
-                await memberRepository.update(updated);
+                if (!unlinked) {
+                    throw new AuthError(
+                        "Character not found",
+                        "CHARACTER_NOT_FOUND",
+                        404
+                    );
+                }
                 logger.info(
                     `Character ${characterId} unlinked from user ${currentUserId}`
                 );

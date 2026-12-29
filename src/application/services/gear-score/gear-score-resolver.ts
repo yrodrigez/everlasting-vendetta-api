@@ -15,7 +15,11 @@ import type {
     HighestGS,
     HighestGSPort,
 } from "../../ports/gear-score/highest-gs.port";
-import { GearScoreCalculator } from "../../../infrastructure/services/gear-score-calculator";
+import {
+    GearScoreCalculator,
+    GEAR_SCORE_FORMULA_VERSION,
+} from "../../../infrastructure/services/gear-score-calculator";
+import { findGearScoreBracketSize } from "../../../infrastructure/environment";
 import { isFullyEnchanted } from "./gearscore-enchantment";
 import { calculateIsFullyGemmed } from "./gear-score-gems";
 
@@ -94,12 +98,13 @@ export class GearScoreResolver {
 
         if (
             highestGS &&
+            highestGS.details.formulaVersion === GEAR_SCORE_FORMULA_VERSION &&
             highestGS.details.gs > currentGearScore.score &&
             !input.forceRefresh &&
             highestGS.details.isFullEnchanted &&
             highestGS.details.isFullyGemmed
         ) {
-            return this.createGearScoreFromHighest(highestGS);
+            return this.createGearScoreFromHighest(highestGS, input.realmSlug);
         }
 
         await this.highestGSPort.saveHighestGS({
@@ -113,6 +118,7 @@ export class GearScoreResolver {
                 color: currentGearScore.color,
                 isFullEnchanted: currentGearScore.isFullEnchanted,
                 isFullyGemmed: currentGearScore.isFullyGemmed,
+                formulaVersion: GEAR_SCORE_FORMULA_VERSION,
             },
         });
 
@@ -131,11 +137,19 @@ export class GearScoreResolver {
         );
         const cachedScore = await this.cacheRepository.getByHash(hash);
 
+        // The colour depends on the realm's bracket, not on the cached row:
+        // the same gear can be worn on realms of different game versions.
+        const colorFor = (score: number) =>
+            this.calculator.getColorForGearScore(
+                score,
+                findGearScoreBracketSize(input.realmSlug)
+            );
+
         if (cachedScore && !forceRefresh && cachedScore.score !== 0) {
             return createGearScore(
                 input.characterName,
                 cachedScore.score,
-                cachedScore.color,
+                colorFor(cachedScore.score),
                 hash,
                 isFullEnchanted,
                 isFullyGemmed
@@ -178,13 +192,13 @@ export class GearScoreResolver {
             validItems,
             input.characterClass
         );
-        const color = this.calculator.getColorForGearScore(score);
+        const color = colorFor(score);
         const isFullyGemmedCalculated = calculateIsFullyGemmed(validItems);
         if (score === 0 && cachedScore) {
             return createGearScore(
                 input.characterName,
                 cachedScore.score,
-                cachedScore.color,
+                colorFor(cachedScore.score),
                 hash,
                 isFullEnchanted,
                 isFullyGemmedCalculated
@@ -195,7 +209,7 @@ export class GearScoreResolver {
             return createGearScore(
                 input.characterName,
                 cachedScore.score,
-                cachedScore.color,
+                colorFor(cachedScore.score),
                 hash,
                 isFullEnchanted,
                 isFullyGemmedCalculated
@@ -237,11 +251,17 @@ export class GearScoreResolver {
             }));
     }
 
-    private createGearScoreFromHighest(highestGS: HighestGS): GearScore {
+    private createGearScoreFromHighest(
+        highestGS: HighestGS,
+        realmSlug: string
+    ): GearScore {
         return createGearScore(
             highestGS.characterName,
             highestGS.details.gs,
-            highestGS.details.color,
+            this.calculator.getColorForGearScore(
+                highestGS.details.gs,
+                findGearScoreBracketSize(realmSlug)
+            ),
             highestGS.details.hash,
             highestGS.details.isFullEnchanted,
             highestGS.details.isFullyGemmed
