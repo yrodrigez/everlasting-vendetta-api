@@ -25,26 +25,4 @@ FROM ranked r WHERE m.id = r.id AND r.position > 1;
 CREATE UNIQUE INDEX IF NOT EXISTS ev_member_one_selected_per_user
     ON public.ev_member (user_id) WHERE is_selected;
 
-CREATE OR REPLACE FUNCTION public.guard_member_preferences()
-RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog AS $$
-BEGIN
-    -- Profile refreshes replace the entire JSON object. Only selected_role
-    -- may change the preference; keep legacy JSON readers in sync.
-    IF NEW.selected_role IS NULL THEN
-        NEW.character := NEW.character::jsonb - 'selectedRole';
-    ELSE
-        NEW.character := jsonb_set(NEW.character::jsonb, '{selectedRole}', to_jsonb(NEW.selected_role));
-    END IF;
-    IF NEW.user_id IS NULL OR NEW.user_id IS DISTINCT FROM OLD.user_id
-        OR coalesce(NEW.character #>> '{realm,slug}', '') !~ '[^[:space:]]'
-    THEN
-        NEW.is_selected := false;
-    END IF;
-    RETURN NEW;
-END $$;
-
-CREATE OR REPLACE TRIGGER guard_member_preferences
-BEFORE INSERT OR UPDATE ON public.ev_member
-FOR EACH ROW EXECUTE FUNCTION public.guard_member_preferences();
-
 COMMIT;

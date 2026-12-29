@@ -32,7 +32,6 @@ const auth: MiddlewareHandler = async (c, next) => {
 function routes(selected: typeof row | null) {
     const db = {
         from: () => db,
-        update: () => db,
         select: () => db,
         eq: () => db,
         limit: () => db,
@@ -42,6 +41,7 @@ function routes(selected: typeof row | null) {
         query: async () => ({ rows: selected ? [selected] : [] }),
     };
     const sql = {
+        query: async () => (await client.query()).rows,
         transaction: (work: (tx: typeof client) => Promise<unknown>) =>
             work(client),
     };

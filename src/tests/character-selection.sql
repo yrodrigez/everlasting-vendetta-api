@@ -3,7 +3,8 @@
 -- Jest with SELECTION_TEST_PORT set to the local PostgreSQL port.
 CREATE TABLE public.ev_member (
     id bigint PRIMARY KEY, user_id uuid, character jsonb,
-    updated_at timestamptz, is_selected boolean DEFAULT false
+    updated_at timestamptz, is_selected boolean DEFAULT false,
+    created_at timestamptz DEFAULT now(), wow_account_id bigint, registration_source text
 );
 INSERT INTO public.ev_member (id,user_id,character,is_selected) VALUES
     (1,'00000000-0000-0000-0000-000000000001','{"realm":{"slug":"forever"},"selectedRole":"tank"}',true),
@@ -18,14 +19,14 @@ BEGIN
     ASSERT (SELECT selected_role FROM ev_member WHERE id=1) = 'tank';
     UPDATE ev_member SET selected_role='healer-rdps' WHERE id=1;
     UPDATE ev_member SET character='{"realm":{"slug":"forever"},"selectedRole":"tank"}' WHERE id=1;
-    ASSERT (SELECT character->>'selectedRole' FROM ev_member WHERE id=1) = 'healer-rdps';
+    ASSERT (SELECT selected_role FROM ev_member WHERE id=1) = 'healer-rdps';
     ASSERT (SELECT array_agg(id) FROM ev_member WHERE is_selected) = ARRAY[1::bigint];
     BEGIN
         UPDATE ev_member SET is_selected=true WHERE id=2;
         RAISE EXCEPTION 'Duplicate selection allowed';
     EXCEPTION WHEN unique_violation THEN NULL;
     END;
-    UPDATE ev_member SET user_id=null WHERE id=1;
+    UPDATE ev_member SET user_id=null, is_selected=false WHERE id=1;
     ASSERT NOT EXISTS (SELECT FROM ev_member WHERE is_selected);
 END $$;
 

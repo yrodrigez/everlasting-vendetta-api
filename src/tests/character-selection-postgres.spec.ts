@@ -30,6 +30,23 @@ integration(
                 [owner]
             );
         try {
+            const first = await select(1);
+            if (!first) throw new Error("Missing test character");
+            expect(first.character.selectedRole).toBe("healer-rdps");
+            await repo.setCharacterRole(owner, 1, "rdps");
+            first.character.selectedRole = "tank";
+            const refreshed = await repo.upsert(first);
+            expect(refreshed.character.selectedRole).toBe("rdps");
+            await repo.setCharacterRole(owner, 1, "healer-rdps");
+            expect(refreshed.is_selected).toBe(true);
+            first._userId = undefined;
+            const [roster] = await repo.upsertMany([first]);
+            expect(roster.userId).toBe(owner);
+            expect(roster.is_selected).toBe(true);
+            first.userId = "00000000-0000-0000-0000-000000000002";
+            expect((await repo.update(first)).is_selected).toBe(false);
+            first.userId = owner;
+            expect((await repo.upsert(first)).is_selected).toBe(false);
             expect((await select(1))?.character.id).toBe(1);
             expect(await select(3)).toBeNull();
             expect(
@@ -43,6 +60,11 @@ integration(
             expect(await selected()).toHaveLength(1);
             await select(2);
             expect(await selected()).toEqual([{ id: 2 }]);
+            first.character.realm.slug = "";
+            await select(1);
+            expect((await repo.upsert(first)).is_selected).toBe(false);
+            first.character.realm.slug = "forever";
+            await repo.upsert(first);
         } finally {
             await sql.close();
         }
